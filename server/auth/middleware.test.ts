@@ -2,10 +2,10 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import { eq } from 'drizzle-orm';
-import { createTestDb } from '../test/testDb';
-import { authMiddleware, requirePermission, requireAdmin, effectivePermissions, ROLE_PERMISSIONS } from './middleware';
-import { UNASSIGNED_WORKSPACE, users, workspaces } from '../db/schema';
-import type { DB } from '../db/client';
+import { createTestDb } from '../test/testDb.js';
+import { authMiddleware, requirePermission, requireAdmin, effectivePermissions, ROLE_PERMISSIONS } from './middleware.js';
+import { UNASSIGNED_WORKSPACE, users, workspaces } from '../db/schema.js';
+import type { DB } from '../db/client.js';
 
 // Token fake: "sub|email|verified|picture"
 const fakeVerifier = {

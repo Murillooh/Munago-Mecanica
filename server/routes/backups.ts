@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { eq, sql } from 'drizzle-orm';
-import { categories, products } from '../db/schema';
-import { requireAdmin, ws } from '../auth/middleware';
-import { asyncHandler } from '../middleware/errorHandler';
-import { productInput } from './products';
-import type { ApiDeps } from './deps';
+import { categories, products } from '../db/schema.js';
+import { requireAdmin, ws } from '../auth/middleware.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { productInput } from './products.js';
+import type { ApiDeps } from './deps.js';
 
 const restoreInput = z.object({
   products: z.array(productInput.extend({ id: z.string().min(1) })).max(10_000),

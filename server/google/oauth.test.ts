@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { createHarness } from '../test/apiHarness';
-import { googleConnections } from '../db/schema';
-import { createGoogleOAuth, decryptJson, encryptJson, signState, verifyState, type GoogleOAuth } from './oauth';
-import { createGoogleRouter } from '../routes/google';
+import { createHarness } from '../test/apiHarness.js';
+import { googleConnections } from '../db/schema.js';
+import { createGoogleOAuth, decryptJson, encryptJson, signState, verifyState, type GoogleOAuth } from './oauth.js';
+import { createGoogleRouter } from '../routes/google.js';
 
 type H = Awaited<ReturnType<typeof createHarness>>;
 

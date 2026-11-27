@@ -1,4 +1,4 @@
-import type { Permissions } from '../db/schema';
+import type { Permissions } from '../db/schema.js';
 
 /** Regras da manutenção terceirizada: fluxo da OS, totais com margem e indicadores. */
 

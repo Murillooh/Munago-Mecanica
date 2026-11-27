@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { and, asc, eq } from 'drizzle-orm';
-import { categories, products } from '../db/schema';
-import { requirePermission, ws } from '../auth/middleware';
-import { ApiError, asyncHandler } from '../middleware/errorHandler';
-import { newId, type ApiDeps } from './deps';
+import { categories, products } from '../db/schema.js';
+import { requirePermission, ws } from '../auth/middleware.js';
+import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
+import { newId, type ApiDeps } from './deps.js';
 
 const categoryInput = z.object({
   name: z.string().trim().min(1).max(100),

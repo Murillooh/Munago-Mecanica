@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { requirePermission } from '../auth/middleware';
-import { ApiError, asyncHandler } from '../middleware/errorHandler';
-import type { GoogleOAuth } from '../google/oauth';
+import { requirePermission } from '../auth/middleware.js';
+import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
+import type { GoogleOAuth } from '../google/oauth.js';
 
 const notConnected = () => new ApiError(404, 'GOOGLE_NOT_CONNECTED', 'Conecte sua conta Google para continuar.');
 

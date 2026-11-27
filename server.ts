@@ -2,9 +2,9 @@ import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import logger from "./server/utils/logger.js";
-import { createApp, db, bus, env } from "./server/app";
-import { startPgChangeListener } from "./server/realtime/pgListener";
-import { runAutoBackupIfDue } from "./server/services/backup";
+import { createApp, db, bus, env } from "./server/app.js";
+import { startPgChangeListener } from "./server/realtime/pgListener.js";
+import { runAutoBackupIfDue } from "./server/services/backup.js";
 
 /** Servidor local (npm run dev): API + Vite. Em produção a Vercel serve o site e a API (api/index.ts). */
 async function startServer() {

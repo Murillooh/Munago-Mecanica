@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { and, asc, count, desc, eq, ne, sql } from 'drizzle-orm';
-import { UNASSIGNED_WORKSPACE, accessRequests, users, workspaces } from '../db/schema';
-import { PROFILES, PROFILE_IDS } from '../auth/profiles';
-import { ROLE_PERMISSIONS, effectivePermissions, requirePermission, requireSuperAdmin, ws, type AuthUser, type Role } from '../auth/middleware';
-import { ApiError, asyncHandler } from '../middleware/errorHandler';
-import { newId, type ApiDeps } from './deps';
-import { ADMIN_SCOPE } from '../realtime/events';
-import { mergeSettings } from './settings';
+import { UNASSIGNED_WORKSPACE, accessRequests, users, workspaces } from '../db/schema.js';
+import { PROFILES, PROFILE_IDS } from '../auth/profiles.js';
+import { ROLE_PERMISSIONS, effectivePermissions, requirePermission, requireSuperAdmin, ws, type AuthUser, type Role } from '../auth/middleware.js';
+import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
+import { newId, type ApiDeps } from './deps.js';
+import { ADMIN_SCOPE } from '../realtime/events.js';
+import { mergeSettings } from './settings.js';
 
 const role = z.enum(['admin', 'editor', 'viewer']);
 const permissions = z.object({

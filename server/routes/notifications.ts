@@ -1,9 +1,9 @@
 import { Router, type RequestHandler } from 'express';
 import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
-import { notifications, type Permissions } from '../db/schema';
-import { effectivePermissions, requirePermission, ws, type AuthUser } from '../auth/middleware';
-import { asyncHandler } from '../middleware/errorHandler';
-import type { ApiDeps } from './deps';
+import { notifications, type Permissions } from '../db/schema.js';
+import { effectivePermissions, requirePermission, ws, type AuthUser } from '../auth/middleware.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import type { ApiDeps } from './deps.js';
 
 /** Avisos que a pessoa enxerga na Base: os gerais (estoque baixo) se cuida de estoque/OS; os dirigidos, se é do setor. */
 function visibleTo(u: AuthUser, workspaceId: string) {

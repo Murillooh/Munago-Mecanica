@@ -1,6 +1,6 @@
 import pg from 'pg';
-import { poolConfig } from '../db/client';
-import { ADMIN_SCOPE, type ChangeBus, type Resource } from './events';
+import { poolConfig } from '../db/client.js';
+import { ADMIN_SCOPE, type ChangeBus, type Resource } from './events.js';
 
 export const CHANGES_CHANNEL = 'mecanica_changes';
 

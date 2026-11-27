@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import { products } from '../db/schema';
-import { requirePermission, ws } from '../auth/middleware';
-import { ApiError, asyncHandler } from '../middleware/errorHandler';
-import { getSettings } from './settings';
-import { newId, type ApiDeps } from './deps';
+import { products } from '../db/schema.js';
+import { requirePermission, ws } from '../auth/middleware.js';
+import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
+import { getSettings } from './settings.js';
+import { newId, type ApiDeps } from './deps.js';
 
 const optText = (max: number) => z.string().max(max).nullish();
 const optMoney = z.number().nonnegative().nullish();

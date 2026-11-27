@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OUTSOURCED_FLOW, computeIndicators, computeTotals } from './outsourcedMaintenance';
+import { OUTSOURCED_FLOW, computeIndicators, computeTotals } from './outsourcedMaintenance.js';
 
 describe('manutenção terceirizada', () => {
   it('soma peças e mão de obra e aplica a margem sobre o custo', () => {

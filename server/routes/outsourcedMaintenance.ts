@@ -3,13 +3,13 @@ import { z } from 'zod';
 import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL } from 'drizzle-orm';
 import {
   maintenanceSettings, outsourcedOrderItems, outsourcedOrders, partnerParts, partnerServicePrices, partnerWorkshops,
-} from '../db/schema';
-import { effectivePermissions, requirePermission, ws } from '../auth/middleware';
-import { ApiError, asyncHandler } from '../middleware/errorHandler';
+} from '../db/schema.js';
+import { effectivePermissions, requirePermission, ws } from '../auth/middleware.js';
+import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 import {
   OUTSOURCED_FLOW, computeIndicators, computeTotals, itemTotal, type OutsourcedAction,
-} from '../services/outsourcedMaintenance';
-import { newId, type ApiDeps, type Tx } from './deps';
+} from '../services/outsourcedMaintenance.js';
+import { newId, type ApiDeps, type Tx } from './deps.js';
 
 const isUnique = (e: unknown) =>
   (e as { code?: string })?.code === '23505' || (e as { cause?: { code?: string } })?.cause?.code === '23505';

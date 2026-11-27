@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { desc, eq } from 'drizzle-orm';
-import { transactions } from '../db/schema';
-import { requirePermission, ws } from '../auth/middleware';
-import { asyncHandler } from '../middleware/errorHandler';
-import { applyMovement } from '../services/stock';
-import { getSettings } from './settings';
-import type { ApiDeps } from './deps';
+import { transactions } from '../db/schema.js';
+import { requirePermission, ws } from '../auth/middleware.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { applyMovement } from '../services/stock.js';
+import { getSettings } from './settings.js';
+import type { ApiDeps } from './deps.js';
 
 const movementInput = z.object({
   productId: z.string().min(1),

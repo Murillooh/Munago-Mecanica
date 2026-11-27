@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { createHarness, TOKENS } from '../test/apiHarness';
+import { createHarness, TOKENS } from '../test/apiHarness.js';
 
 describe('GET /events (SSE)', () => {
   let server: Server | undefined;

@@ -1,13 +1,13 @@
 import express, { type Router } from 'express';
 import request from 'supertest';
 import { vi } from 'vitest';
-import { createTestDb } from './testDb';
-import { createApiRouter } from '../api';
-import { ChangeBus } from '../realtime/events';
-import { errorHandler } from '../middleware/errorHandler';
-import { users, workspaces } from '../db/schema';
-import type { DB } from '../db/client';
-import type { PaymentGateway } from '../services/asaas';
+import { createTestDb } from './testDb.js';
+import { createApiRouter } from '../api.js';
+import { ChangeBus } from '../realtime/events.js';
+import { errorHandler } from '../middleware/errorHandler.js';
+import { users, workspaces } from '../db/schema.js';
+import type { DB } from '../db/client.js';
+import type { PaymentGateway } from '../services/asaas.js';
 
 // Token fake: "sub|email"
 const fakeVerifier = {

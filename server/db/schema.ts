@@ -1,4 +1,4 @@
-import type { MotoEvent, MotoItem, MotoStatus } from '../services/motoFlow';
+import type { MotoEvent, MotoItem, MotoStatus } from '../services/motoFlow.js';
 import {
   pgTable, text, integer, numeric, boolean, timestamp, jsonb, index, uniqueIndex, pgEnum,
 } from 'drizzle-orm/pg-core';

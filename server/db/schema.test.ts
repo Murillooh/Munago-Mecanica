@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createTestDb } from '../test/testDb';
-import { products, serviceOrders } from './schema';
+import { createTestDb } from '../test/testDb.js';
+import { products, serviceOrders } from './schema.js';
 
 describe('schema', () => {
   it('aplica migrações e devolve numeric/jsonb como tipos JS', async () => {

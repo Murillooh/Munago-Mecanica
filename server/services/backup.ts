@@ -1,8 +1,8 @@
 import { desc, eq } from 'drizzle-orm';
-import { backups, categories, products, serviceOrders, transactions, workspaces } from '../db/schema';
-import type { DB } from '../db/client';
-import { getSettings, mergeSettings } from '../routes/settings';
-import { newId } from '../routes/deps';
+import { backups, categories, products, serviceOrders, transactions, workspaces } from '../db/schema.js';
+import type { DB } from '../db/client.js';
+import { getSettings, mergeSettings } from '../routes/settings.js';
+import { newId } from '../routes/deps.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

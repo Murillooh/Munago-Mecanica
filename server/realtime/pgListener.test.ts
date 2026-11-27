@@ -12,8 +12,8 @@ class FakeClient extends EventEmitter {
 vi.mock('pg', () => ({ default: { Client: FakeClient } }));
 vi.mock('../db/client', () => ({ poolConfig: () => ({}) }));
 
-const { startPgChangeListener } = await import('./pgListener');
-const { ChangeBus } = await import('./events');
+const { startPgChangeListener } = await import('./pgListener.js');
+const { ChangeBus } = await import('./events.js');
 
 const log = { info: vi.fn(), warn: vi.fn() };
 const flush = () => new Promise((r) => setImmediate(r));

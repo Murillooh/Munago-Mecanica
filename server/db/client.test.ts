@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { poolConfig } from './client';
+import { poolConfig } from './client.js';
 
 describe('poolConfig', () => {
   it('remove sslmode/channel_binding da URL e verifica o certificado (CA do sistema)', () => {

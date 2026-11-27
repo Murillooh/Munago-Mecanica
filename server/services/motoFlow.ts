@@ -1,4 +1,4 @@
-import type { Permissions } from '../db/schema';
+import type { Permissions } from '../db/schema.js';
 
 /** Etapas da OS da moto, na ordem do fluxo. Compartilhado com o front. */
 export const MOTO_STATUSES = [

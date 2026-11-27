@@ -1,8 +1,8 @@
 import type { RequestHandler } from 'express';
 import { eq, sql } from 'drizzle-orm';
-import { UNASSIGNED_WORKSPACE, users, workspaces, type Permissions } from '../db/schema';
-import type { DB } from '../db/client';
-import { PROFILES, type Profile } from './profiles';
+import { UNASSIGNED_WORKSPACE, users, workspaces, type Permissions } from '../db/schema.js';
+import type { DB } from '../db/client.js';
+import { PROFILES, type Profile } from './profiles.js';
 
 export type Role = 'admin' | 'editor' | 'viewer';
 export type AuthUser = typeof users.$inferSelect & {

@@ -1,6 +1,6 @@
-import type { DB } from '../db/client';
-import type { ChangeBus } from '../realtime/events';
-import type { PaymentGateway } from '../services/asaas';
+import type { DB } from '../db/client.js';
+import type { ChangeBus } from '../realtime/events.js';
+import type { PaymentGateway } from '../services/asaas.js';
 
 export interface ApiDeps {
   db: DB;

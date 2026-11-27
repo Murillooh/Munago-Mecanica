@@ -1,5 +1,5 @@
 import { JwtVerifier } from 'aws-jwt-verify';
-import type { TokenVerifier } from './middleware';
+import type { TokenVerifier } from './middleware.js';
 
 /** Chaves públicas com que o Firebase Auth assina os ID tokens. */
 const FIREBASE_JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';

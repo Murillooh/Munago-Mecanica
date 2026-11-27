@@ -1,20 +1,20 @@
 import { Router, type RequestHandler } from 'express';
-import { authMiddleware, requirePermission, type TokenVerifier } from './auth/middleware';
-import { sseHandler, sseTokenFromQuery } from './realtime/sse';
-import type { ApiDeps } from './routes/deps';
-import { createSettingsRouter } from './routes/settings';
-import { createProductsRouter } from './routes/products';
-import { createCategoriesRouter } from './routes/categories';
-import { createTransactionsRouter } from './routes/transactions';
-import { createAsaasWebhookRouter, createServiceOrdersRouter } from './routes/serviceOrders';
-import { createServicesRouter } from './routes/services';
-import { createNotificationsRouter } from './routes/notifications';
-import { createUsersRouter, createPublicAccessRequestRouter } from './routes/users';
-import { createAiSearchesRouter } from './routes/aiSearches';
-import { createBackupsRouter } from './routes/backups';
-import { createAdminRouter } from './routes/admin';
-import { createMotoCheckinsRouter } from './routes/motoCheckins';
-import { createOutsourcedMaintenanceRouter } from './routes/outsourcedMaintenance';
+import { authMiddleware, requirePermission, type TokenVerifier } from './auth/middleware.js';
+import { sseHandler, sseTokenFromQuery } from './realtime/sse.js';
+import type { ApiDeps } from './routes/deps.js';
+import { createSettingsRouter } from './routes/settings.js';
+import { createProductsRouter } from './routes/products.js';
+import { createCategoriesRouter } from './routes/categories.js';
+import { createTransactionsRouter } from './routes/transactions.js';
+import { createAsaasWebhookRouter, createServiceOrdersRouter } from './routes/serviceOrders.js';
+import { createServicesRouter } from './routes/services.js';
+import { createNotificationsRouter } from './routes/notifications.js';
+import { createUsersRouter, createPublicAccessRequestRouter } from './routes/users.js';
+import { createAiSearchesRouter } from './routes/aiSearches.js';
+import { createBackupsRouter } from './routes/backups.js';
+import { createAdminRouter } from './routes/admin.js';
+import { createMotoCheckinsRouter } from './routes/motoCheckins.js';
+import { createOutsourcedMaintenanceRouter } from './routes/outsourcedMaintenance.js';
 
 export interface ApiOptions extends ApiDeps {
   verifier: TokenVerifier;

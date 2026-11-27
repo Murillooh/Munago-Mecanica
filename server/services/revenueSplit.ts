@@ -1,4 +1,4 @@
-import type { RepasseType } from '../db/schema';
+import type { RepasseType } from '../db/schema.js';
 
 const cents = (v: number) => Math.round(v * 100);
 

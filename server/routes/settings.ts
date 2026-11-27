@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { eq, sql } from 'drizzle-orm';
-import { settings, workspaces } from '../db/schema';
-import type { DB } from '../db/client';
-import { requireAdmin, requirePermission, ws } from '../auth/middleware';
-import { ApiError, asyncHandler } from '../middleware/errorHandler';
+import { settings, workspaces } from '../db/schema.js';
+import type { DB } from '../db/client.js';
+import { requireAdmin, requirePermission, ws } from '../auth/middleware.js';
+import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 import logger from '../utils/logger.js';
-import type { ApiDeps } from './deps';
+import type { ApiDeps } from './deps.js';
 
 export const DEFAULT_SETTINGS = {
   storeName: 'Munago Mecânica',

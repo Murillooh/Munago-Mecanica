@@ -9,17 +9,17 @@ import crypto from 'crypto';
 
 // Custom modular imports
 import logger from "./utils/logger.js";
-import { errorHandler } from "./middleware/errorHandler";
-import { createDb } from "./db/client";
-import { ChangeBus } from "./realtime/events";
-import { createApiRouter } from "./api";
-import { authMiddleware, requireAdmin, requirePermission } from "./auth/middleware";
-import { createFirebaseVerifier } from "./auth/firebase";
-import { runAutoBackupIfDue } from "./services/backup";
-import { createAsaasGateway } from "./services/asaas";
-import { createGoogleOAuth } from "./google/oauth";
-import { createGoogleRouter } from "./routes/google";
-import { FIRST_TEXT_MS, SUPPORT_MODELS, buildSupportPrompt, geminiAttempts, isTransientAiError, supportChatInput, toGeminiContents } from "./support/supportChat";
+import { errorHandler } from "./middleware/errorHandler.js";
+import { createDb } from "./db/client.js";
+import { ChangeBus } from "./realtime/events.js";
+import { createApiRouter } from "./api.js";
+import { authMiddleware, requireAdmin, requirePermission } from "./auth/middleware.js";
+import { createFirebaseVerifier } from "./auth/firebase.js";
+import { runAutoBackupIfDue } from "./services/backup.js";
+import { createAsaasGateway } from "./services/asaas.js";
+import { createGoogleOAuth } from "./google/oauth.js";
+import { createGoogleRouter } from "./routes/google.js";
+import { FIRST_TEXT_MS, SUPPORT_MODELS, buildSupportPrompt, geminiAttempts, isTransientAiError, supportChatInput, toGeminiContents } from "./support/supportChat.js";
 
 dotenv.config();
 

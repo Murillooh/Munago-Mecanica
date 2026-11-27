@@ -1,5 +1,5 @@
-import { createApp, bus, env } from '../server/app';
-import { startPgChangeListener } from '../server/realtime/pgListener';
+import { createApp, bus, env } from '../server/app.js';
+import { startPgChangeListener } from '../server/realtime/pgListener.js';
 import logger from '../server/utils/logger.js';
 
 // Tempo real entre instâncias: LISTEN no Postgres enquanto a função estiver viva (precisa da conexão

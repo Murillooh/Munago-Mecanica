@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import type { ChangeBus, Resource } from './events';
+import type { ChangeBus, Resource } from './events.js';
 
 /**
  * EventSource não envia header Authorization: só em /events o token vem por query.

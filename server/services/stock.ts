@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { notifications, products, transactions } from '../db/schema';
-import { ApiError } from '../middleware/errorHandler';
-import { newId, type Tx } from '../routes/deps';
+import { notifications, products, transactions } from '../db/schema.js';
+import { ApiError } from '../middleware/errorHandler.js';
+import { newId, type Tx } from '../routes/deps.js';
 
 export interface Movement {
   workspaceId: string;

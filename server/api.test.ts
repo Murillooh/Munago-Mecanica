@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import { eq } from 'drizzle-orm';
-import { createHarness } from './test/apiHarness';
-import { UNASSIGNED_WORKSPACE, notifications, products, serviceOrders, transactions, users, workspaces } from './db/schema';
+import { createHarness } from './test/apiHarness.js';
+import { UNASSIGNED_WORKSPACE, notifications, products, serviceOrders, transactions, users, workspaces } from './db/schema.js';
 
 type H = Awaited<ReturnType<typeof createHarness>>;
 

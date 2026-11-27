@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { asc, count, eq, inArray, max, ne, sql } from 'drizzle-orm';
-import { UNASSIGNED_WORKSPACE, aiSearches, products, serviceOrders, settings, transactions, users, workspaces } from '../db/schema';
-import { ROLE_PERMISSIONS, requireSuperAdmin } from '../auth/middleware';
-import { ApiError, asyncHandler } from '../middleware/errorHandler';
-import { mergeSettings } from './settings';
-import type { ApiDeps } from './deps';
+import { UNASSIGNED_WORKSPACE, aiSearches, products, serviceOrders, settings, transactions, users, workspaces } from '../db/schema.js';
+import { ROLE_PERMISSIONS, requireSuperAdmin } from '../auth/middleware.js';
+import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
+import { mergeSettings } from './settings.js';
+import type { ApiDeps } from './deps.js';
 
 const renameInput = z.object({ name: z.string().trim().min(1).max(100) }).strict();
 const deleteInput = z.object({ confirmName: z.string() });

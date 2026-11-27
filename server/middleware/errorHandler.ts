@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
-import logger from '../utils/logger';
+import logger from '../utils/logger.js';
 
 // Classe customizada para erros esperados
 export class ApiError extends Error {

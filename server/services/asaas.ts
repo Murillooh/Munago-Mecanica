@@ -1,4 +1,4 @@
-import { ApiError } from '../middleware/errorHandler';
+import { ApiError } from '../middleware/errorHandler.js';
 
 /** Cobrança no gateway. `split`: a parte (em %) que vai para a carteira da oficina; o resto fica na conta da empresa. */
 export interface ChargeInput {

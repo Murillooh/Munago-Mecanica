@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import * as schema from '../db/schema';
-import { CHANGES_CHANNEL } from './pgListener';
+import * as schema from '../db/schema.js';
+import { CHANGES_CHANNEL } from './pgListener.js';
 
 describe('triggers de tempo real (0001_realtime_notify, 0009_realtime_scope)', () => {
   it('avisam recurso e oficina, uma vez por comando', async () => {

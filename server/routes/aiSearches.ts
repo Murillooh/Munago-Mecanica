@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { and, desc, eq } from 'drizzle-orm';
-import { aiSearches } from '../db/schema';
-import { requirePermission } from '../auth/middleware';
-import { asyncHandler } from '../middleware/errorHandler';
-import { newId, type ApiDeps } from './deps';
+import { aiSearches } from '../db/schema.js';
+import { requirePermission } from '../auth/middleware.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { newId, type ApiDeps } from './deps.js';
 
 const aiSearchInput = z.object({
   query: z.string().min(1).max(5000),

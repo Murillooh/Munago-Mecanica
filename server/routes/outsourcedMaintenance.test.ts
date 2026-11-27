@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createHarness } from '../test/apiHarness';
+import { createHarness } from '../test/apiHarness.js';
 
 type H = Awaited<ReturnType<typeof createHarness>>;
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSupportPrompt, geminiAttempts, isTransientAiError, supportChatInput, toGeminiContents } from './supportChat';
+import { buildSupportPrompt, geminiAttempts, isTransientAiError, supportChatInput, toGeminiContents } from './supportChat.js';
 
 describe('chat de suporte (Ana)', () => {
   it('personaliza com primeiro nome, perfil e tela atual', () => {

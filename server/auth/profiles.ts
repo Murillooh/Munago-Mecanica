@@ -1,4 +1,4 @@
-import type { Permissions } from '../db/schema';
+import type { Permissions } from '../db/schema.js';
 
 /** Perfis de acesso: cada um define o cargo base e as permissões. Compartilhado com o front. */
 export const PROFILE_IDS = ['admin', 'gestor', 'recepcao', 'mecanico', 'cs', 'estoquista'] as const;

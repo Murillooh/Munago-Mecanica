@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { google, type Auth } from 'googleapis';
-import { googleConnections } from '../db/schema';
-import type { DB } from '../db/client';
-import { ApiError } from '../middleware/errorHandler';
+import { googleConnections } from '../db/schema.js';
+import type { DB } from '../db/client.js';
+import { ApiError } from '../middleware/errorHandler.js';
 
 const BASE_SCOPES = [
   // Backup/restauração no Google Drive (só arquivos criados pelo app)

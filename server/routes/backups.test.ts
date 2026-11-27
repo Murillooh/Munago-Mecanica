@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createHarness } from '../test/apiHarness';
-import { backups, categories, products } from '../db/schema';
-import { runAutoBackupIfDue } from '../services/backup';
-import { getSettings, mergeSettings } from './settings';
+import { createHarness } from '../test/apiHarness.js';
+import { backups, categories, products } from '../db/schema.js';
+import { runAutoBackupIfDue } from '../services/backup.js';
+import { getSettings, mergeSettings } from './settings.js';
 
 type H = Awaited<ReturnType<typeof createHarness>>;
 

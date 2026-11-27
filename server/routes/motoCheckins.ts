@@ -1,11 +1,11 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { and, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
-import { motoCheckins, notifications } from '../db/schema';
-import { effectivePermissions, requirePermission, ws } from '../auth/middleware';
-import { MAX_ESTIMATE_MINUTES, MOTO_ACTIONS, MOTO_NOTIFY, type MotoAction, type MotoEvent, type MotoStatus } from '../services/motoFlow';
-import { ApiError, asyncHandler } from '../middleware/errorHandler';
-import { newId, type ApiDeps } from './deps';
+import { motoCheckins, notifications } from '../db/schema.js';
+import { effectivePermissions, requirePermission, ws } from '../auth/middleware.js';
+import { MAX_ESTIMATE_MINUTES, MOTO_ACTIONS, MOTO_NOTIFY, type MotoAction, type MotoEvent, type MotoStatus } from '../services/motoFlow.js';
+import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
+import { newId, type ApiDeps } from './deps.js';
 
 // Só imagem JPEG/PNG/WebP em data URL (comprimida no navegador). 9 fotos × 200 mil caracteres cabem no limite de 2 MB do JSON.
 const photo = z.string().max(200_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'Foto inválida.');
