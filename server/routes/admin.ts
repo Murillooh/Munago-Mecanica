@@ -7,7 +7,10 @@ import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 import { mergeSettings } from './settings.js';
 import type { ApiDeps } from './deps.js';
 
-const renameInput = z.object({ name: z.string().trim().min(1).max(100) }).strict();
+const updateInput = z.object({
+  name: z.string().trim().min(1).max(100).optional(),
+  external: z.boolean().optional(),
+}).strict().refine((v) => v.name !== undefined || v.external !== undefined, 'Nada para alterar.');
 const deleteInput = z.object({ confirmName: z.string() });
 
 const latest = (...dates: (Date | null | undefined)[]) =>
@@ -60,6 +63,7 @@ export function createAdminRouter({ db, bus }: ApiDeps) {
       return {
         id: w.id,
         name: w.name,
+        external: w.external,
         createdAt: w.createdAt,
         users: userRows.filter((u) => u.workspaceId === w.id),
         productCount: p?.count ?? 0,
@@ -86,14 +90,14 @@ export function createAdminRouter({ db, bus }: ApiDeps) {
     });
   }));
 
-  /** Renomeia a oficina (e o nome exibido nas configurações dela). */
+  /** Renomeia a oficina (e o nome exibido nas configurações dela) e/ou marca como oficina externa. */
   r.patch('/admin/workspaces/:id', requireSuperAdmin, asyncHandler(async (req, res) => {
-    const { name } = renameInput.parse(req.body);
+    const input = updateInput.parse(req.body);
     const w = await findWorkspace(req.params.id);
-    await db.update(workspaces).set({ name }).where(eq(workspaces.id, w.id));
-    await mergeSettings(db, w.id, { storeName: name });
-    bus.emitChange(w.id, 'workspaces', 'settings');
-    res.json({ ...w, name });
+    await db.update(workspaces).set(input).where(eq(workspaces.id, w.id));
+    if (input.name) await mergeSettings(db, w.id, { storeName: input.name });
+    bus.emitChange(w.id, 'workspaces', 'settings', 'users');
+    res.json({ ...w, ...input });
   }));
 
   /**

@@ -88,6 +88,8 @@ export interface Workspace {
   id: string;
   name: string;
   userCount?: number;
+  /** Oficina de fora da empresa: sem Front nem Estoque. */
+  external?: boolean;
 }
 
 /** Usuário autenticado (Firebase). Mesmos nomes de campo que as telas usavam do Firebase. */
@@ -279,6 +281,8 @@ interface AppContextType {
   canCheckin: boolean;
   /** CS: aprova/recusa OS. */
   canApproveOS: boolean;
+  /** Base ativa é oficina externa: o mecânico faz a entrada e a entrega; o diagnóstico vai direto ao CS. */
+  isExternalBase: boolean;
   /** Abre a OS da moto de um aviso. */
   openMotoOS: (n: Notification) => void;
   loginEmail: (email: string, pass: string) => Promise<void>;
@@ -989,6 +993,7 @@ export const AppProvider = ({ children }: { children: any }) => {
       canViewOS,
       canCheckin,
       canApproveOS,
+      isExternalBase: !!profile?.workspace?.external,
       openMotoOS: (n: Notification) => openMotoOSRef.current(n),
       loginEmail,
       handleLogout,

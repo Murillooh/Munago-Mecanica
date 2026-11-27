@@ -18,6 +18,8 @@ interface WorkspaceUser {
 interface WorkspaceSummary {
   id: string;
   name: string;
+  /** Oficina de fora da empresa: sem Front nem Estoque. */
+  external: boolean;
   createdAt: string;
   users: WorkspaceUser[];
   productCount: number;
@@ -95,6 +97,18 @@ export const AdminPanel = () => {
       toast.error(err instanceof Error ? err.message : 'Não foi possível renomear.');
     } finally {
       setSavingName(false);
+    }
+  };
+
+  const toggleExternal = async (w: WorkspaceSummary) => {
+    try {
+      await apiPatch(`/admin/workspaces/${w.id}`, { external: !w.external });
+      toast.success(w.external ? `"${w.name}" voltou a ser oficina da empresa.` : `"${w.name}" agora é oficina externa.`);
+      // Base aberta agora: recarrega para valer o novo fluxo (permissões e etapas).
+      if (w.id === activeId) window.location.reload();
+      else await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível alterar.');
     }
   };
 
@@ -202,6 +216,7 @@ export const AdminPanel = () => {
                       ) : (
                       <div className="flex items-center gap-2">
                         <p className="truncate font-semibold text-zinc-900 dark:text-white">{w.name}</p>
+                        {w.external && <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">Oficina externa</span>}
                         {isMine && <span className="shrink-0 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">Sua</span>}
                         {isActive && !isMine && <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">Aberta agora</span>}
                       </div>
@@ -236,6 +251,15 @@ export const AdminPanel = () => {
                     </div>
 
                     <div className="col-span-2 flex items-center justify-end gap-1.5 md:col-span-1">
+                      <button
+                        type="button"
+                        onClick={() => toggleExternal(w)}
+                        aria-pressed={w.external}
+                        title={w.external ? 'Oficina externa: o mecânico faz a entrada e a entrega, e o diagnóstico vai direto ao CS. Clique para voltar ao fluxo da empresa.' : 'Marcar como oficina externa (sem Front nem Estoque)'}
+                        className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${w.external ? 'bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-950/60 dark:text-amber-300' : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200'}`}
+                      >
+                        {w.external ? 'Externa' : 'Tornar externa'}
+                      </button>
                       <button
                         type="button"
                         onClick={() => setRenaming({ id: w.id, name: w.name })}

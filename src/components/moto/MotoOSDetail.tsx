@@ -241,7 +241,12 @@ const EVENT_ICON: Record<MotoEvent['type'], React.ElementType> = {
 
 /** OS da moto aberta na própria aba: linha do tempo em destaque, etapas, ação da vez (conforme o perfil), pedido e fotos. */
 export const MotoOSDetail: React.FC<{ os: MotoOS; onClose: () => void; onChanged: (os: MotoOS) => void }> = ({ os, onClose, onChanged }) => {
-  const { canManageOS, canManageInventory, canApproveOS, canCheckin, products, settings } = useApp();
+  const { canManageOS, canManageInventory, canApproveOS, canCheckin, isExternalBase, products, settings } = useApp();
+  // Oficina externa: sem Front nem Estoque; a entrada e a entrega são do mecânico.
+  const steps = MOTO_STEPS.map((label, i) => ({ label: isExternalBase && i === 0 ? 'Entrada' : label, i }))
+    .filter(s => !(isExternalBase && s.i === 2));
+  const whoOf = (type: MotoEvent['type']) =>
+    isExternalBase && (type === 'recebida' || type === 'deliver') ? 'Mecânico' : EVENT_LABEL[type].who;
   // Franqueado da Base (Configurações)
   const unit = { franchiseeName: settings.franchiseeName, franchiseeEmail: settings.franchiseeEmail, franchiseePhone: settings.franchiseePhone };
   const [contact, setContact] = useState({ email: '', phone: '' });
@@ -319,7 +324,7 @@ export const MotoOSDetail: React.FC<{ os: MotoOS; onClose: () => void; onChanged
         </div>
         {noteField('Observação para o estoque (opcional)')}
         <button type="button" disabled={!valid.length || busy !== null} onClick={() => run('diagnose', { items: valid, estimatedMinutes: estimate })} className={`${btn} w-full bg-blue-600 text-white hover:bg-blue-700`}>
-          {busy === 'diagnose' && <Loader2 size={15} className="animate-spin" />} Enviar para o estoque
+          {busy === 'diagnose' && <Loader2 size={15} className="animate-spin" />} {isExternalBase ? 'Enviar para o CS' : 'Enviar para o estoque'}
         </button>
       </div>
     );
@@ -537,14 +542,14 @@ export const MotoOSDetail: React.FC<{ os: MotoOS; onClose: () => void; onChanged
 
         {/* Etapas */}
         <ol className="flex border-b border-zinc-200 px-5 py-3 dark:border-zinc-800" aria-label="Etapas">
-          {MOTO_STEPS.map((label, i) => {
+          {steps.map(({ label, i }, pos) => {
             const done = i < stepIndex || os.status === 'entregue';
             const current = i === stepIndex;
             return (
               <li key={label} className="flex flex-1 items-center gap-1.5 text-[11px] font-semibold">
-                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] ${done ? 'bg-emerald-500 text-white' : current ? 'bg-blue-600 text-white' : 'bg-zinc-200 text-zinc-500 dark:bg-zinc-800'}`}>{done ? <Check size={11} /> : i + 1}</span>
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] ${done ? 'bg-emerald-500 text-white' : current ? 'bg-blue-600 text-white' : 'bg-zinc-200 text-zinc-500 dark:bg-zinc-800'}`}>{done ? <Check size={11} /> : pos + 1}</span>
                 <span className={`hidden sm:inline ${current ? 'text-zinc-900 dark:text-white' : 'text-zinc-500'}`}>{label}</span>
-                {i < MOTO_STEPS.length - 1 && <span className={`mx-1 h-px flex-1 ${done ? 'bg-emerald-500' : 'bg-zinc-200 dark:bg-zinc-800'}`} />}
+                {pos < steps.length - 1 && <span className={`mx-1 h-px flex-1 ${done ? 'bg-emerald-500' : 'bg-zinc-200 dark:bg-zinc-800'}`} />}
               </li>
             );
           })}
@@ -569,7 +574,7 @@ export const MotoOSDetail: React.FC<{ os: MotoOS; onClose: () => void; onChanged
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-200 text-[10px] font-bold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200" aria-hidden="true">{initials(ev.byName)}</span>
                       <span className="text-sm font-semibold text-zinc-900 dark:text-white">{ev.byName}</span>
-                      <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">{meta.who}</span>
+                      <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">{whoOf(ev.type)}</span>
                       <span className="ml-auto text-xs tabular-nums text-zinc-500">{dateTime(ev.at)}</span>
                     </div>
                     <p className="mt-1.5 text-base font-medium text-zinc-800 dark:text-zinc-100">{meta.title}</p>

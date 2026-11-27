@@ -8,6 +8,8 @@ export type Role = 'admin' | 'editor' | 'viewer';
 export type AuthUser = typeof users.$inferSelect & {
   /** E-mail em BOOTSTRAP_ADMIN_EMAILS: admin geral, enxerga e administra todas as oficinas. */
   isSuperAdmin?: boolean;
+  /** A Base ativa é uma oficina externa (sem Front): o mecânico faz a entrada e a entrega da moto. */
+  externalBase?: boolean;
 };
 
 declare global {
@@ -136,6 +138,8 @@ export function authMiddleware(opts: { db: DB; verifier: TokenVerifier; bootstra
         if (!ws) return res.status(404).json({ error: 'Oficina não encontrada.', code: 'WORKSPACE_NOT_FOUND' });
         req.workspaceId = ws.id;
       }
+      const [active] = await opts.db.select({ external: workspaces.external }).from(workspaces).where(eq(workspaces.id, req.workspaceId));
+      req.user.externalBase = !!active?.external;
       next();
     } catch (e) {
       next(e);
@@ -143,11 +147,13 @@ export function authMiddleware(opts: { db: DB; verifier: TokenVerifier; bootstra
   };
 }
 
-export function effectivePermissions(u: Pick<AuthUser, 'role' | 'permissions' | 'isSuperAdmin'> & { profile?: string | null }): Permissions {
+export function effectivePermissions(u: Pick<AuthUser, 'role' | 'permissions' | 'isSuperAdmin' | 'externalBase'> & { profile?: string | null }): Permissions {
   if (u.role === 'admin' || u.isSuperAdmin) return ROLE_PERMISSIONS.admin;
   // Perfil manda; personalização salva por cima. Usuário antigo (sem perfil): cargo + o que foi salvo.
   const base = u.profile && u.profile in PROFILES ? PROFILES[u.profile as Profile].permissions : ROLE_PERMISSIONS[u.role];
-  return { ...base, ...(u.permissions ?? {}) };
+  const p = { ...base, ...(u.permissions ?? {}) };
+  // Oficina externa não tem Front: o mecânico faz a entrada e a entrega da moto.
+  return u.externalBase && p.canManageOS ? { ...p, canCheckin: true } : p;
 }
 
 

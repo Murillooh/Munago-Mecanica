@@ -30,6 +30,8 @@ export interface Permissions {
 export const workspaces = pgTable('workspaces', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
+  /** Oficina de fora da empresa: sem Front nem Estoque; o mecânico faz a entrada e a entrega da moto. */
+  external: boolean('external').notNull().default(false),
   createdAt: createdAt(),
 });
 

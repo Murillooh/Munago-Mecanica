@@ -118,9 +118,11 @@ export function createMotoCheckinsRouter({ db, bus }: ApiDeps) {
 
     const event: MotoEvent = { type: input.action, at: new Date().toISOString(), by: req.user!.id, byName: req.user!.name, note: input.note };
     const now = new Date();
+    // Oficina externa não tem Estoque (as peças são dela, mas ficam registradas na OS): o diagnóstico vai direto ao CS.
+    const to: MotoStatus = input.action === 'diagnose' && req.user!.externalBase ? 'aguardando_autorizacao' : step.to;
     // Só atualiza se ainda estiver na etapa lida: dois cliques/duas pessoas não avançam duas vezes.
     const [row] = await db.update(motoCheckins).set({
-      status: step.to,
+      status: to,
       items,
       events: sql`${motoCheckins.events} || ${JSON.stringify([event])}::jsonb`,
       updatedAt: now,
