@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { asc, count, eq, inArray, max, ne, sql } from 'drizzle-orm';
 import { UNASSIGNED_WORKSPACE, aiSearches, products, serviceOrders, settings, transactions, users, workspaces } from '../db/schema';
-import { requireSuperAdmin } from '../auth/middleware';
+import { ROLE_PERMISSIONS, requireSuperAdmin } from '../auth/middleware';
 import { ApiError, asyncHandler } from '../middleware/errorHandler';
 import { mergeSettings } from './settings';
 import type { ApiDeps } from './deps';
@@ -14,7 +14,7 @@ const latest = (...dates: (Date | null | undefined)[]) =>
   dates.reduce<Date | null>((a, d) => (d && (!a || d > a) ? d : a), null);
 
 /** Painel do admin geral: visão de todas as oficinas. Nenhuma outra conta acessa. */
-export function createAdminRouter({ db, bus, cognito }: ApiDeps) {
+export function createAdminRouter({ db, bus }: ApiDeps) {
   const r = Router();
 
   async function findWorkspace(id: string) {
@@ -98,8 +98,8 @@ export function createAdminRouter({ db, bus, cognito }: ApiDeps) {
 
   /**
    * Exclui a oficina com tudo dela (produtos, OS, movimentações, alertas, backups, usuários).
-   * Irreversível: exige o nome exato da oficina no corpo. As contas de login (Cognito) dos
-   * usuários também são removidas, para ninguém entrar numa oficina que não existe mais.
+   * Irreversível: exige o nome exato da oficina no corpo. Os usuários dela ficam como "removidos"
+   * (fora de qualquer lista), para não voltarem à fila de aprovação no próximo login.
    */
   r.delete('/admin/workspaces/:id', requireSuperAdmin, asyncHandler(async (req, res) => {
     const { confirmName } = deleteInput.parse(req.body ?? {});
@@ -112,18 +112,15 @@ export function createAdminRouter({ db, bus, cognito }: ApiDeps) {
     }
 
     const members = await db.select({ id: users.id, email: users.email }).from(users).where(eq(users.workspaceId, w.id));
-    for (const m of members) {
-      try {
-        await cognito.deleteUser(m.email);
-      } catch (e) {
-        if ((e as { name?: string })?.name !== 'UserNotFoundException') throw e;
-      }
-    }
 
     await db.transaction(async (tx) => {
       if (members.length) await tx.delete(aiSearches).where(inArray(aiSearches.userId, members.map((m) => m.id)));
       await tx.delete(settings).where(eq(settings.id, w.id));
-      // FK ON DELETE CASCADE apaga usuários, produtos, categorias, OS, movimentações, alertas e backups.
+      // Usuários saem para a área sem oficina como "removidos" (o cascade os apagaria e eles voltariam à fila).
+      await tx.update(users).set({
+        workspaceId: UNASSIGNED_WORKSPACE, status: 'denied', role: 'viewer', profile: null, permissions: ROLE_PERMISSIONS.viewer,
+      }).where(eq(users.workspaceId, w.id));
+      // FK ON DELETE CASCADE apaga produtos, categorias, OS, movimentações, alertas e backups.
       await tx.delete(workspaces).where(eq(workspaces.id, w.id));
     });
     bus.emitChange(w.id, 'workspaces', 'users', 'products', 'categories', 'serviceOrders', 'transactions', 'notifications', 'settings');

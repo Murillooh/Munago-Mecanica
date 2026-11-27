@@ -7,7 +7,6 @@ import { ChangeBus } from '../realtime/events';
 import { errorHandler } from '../middleware/errorHandler';
 import { users, workspaces } from '../db/schema';
 import type { DB } from '../db/client';
-import type { CognitoAdmin } from '../auth/cognito';
 import type { PaymentGateway } from '../services/asaas';
 
 // Token fake: "sub|email"
@@ -40,12 +39,7 @@ export async function createHarness(extra?: (db: DB) => (r: Router) => void) {
   const changes: string[] = [];
   bus.on('change', (r) => changes.push(r));
 
-  let n = 0;
-  const cognito: CognitoAdmin = {
-    createUser: vi.fn(async () => `cognito-sub-${++n}`),
-    disableUser: vi.fn(async () => {}),
-    deleteUser: vi.fn(async () => {}),
-  };
+
 
   // A migração já cria a oficina 'default'.
   await db.insert(workspaces).values({ id: 'other', name: 'Outra Oficina' });
@@ -77,7 +71,7 @@ export async function createHarness(extra?: (db: DB) => (r: Router) => void) {
   const app = express();
   app.use(express.json());
   app.use('/api/v1', createApiRouter({
-    db, bus, cognito, payments, asaasWebhookToken: 'whk-test',
+    db, bus, payments, asaasWebhookToken: 'whk-test',
     verifier: fakeVerifier, bootstrapAdmins: ['boss@x.com'], extra: extra?.(db),
   }));
   app.use(errorHandler);
@@ -90,9 +84,10 @@ export async function createHarness(extra?: (db: DB) => (r: Router) => void) {
       get: (p: string) => request(app).get(`/api/v1${p}`).set(auth),
       post: (p: string, b?: object) => request(app).post(`/api/v1${p}`).set(auth).send(b ?? {}),
       patch: (p: string, b: object) => request(app).patch(`/api/v1${p}`).set(auth).send(b),
+      put: (p: string, b: object) => request(app).put(`/api/v1${p}`).set(auth).send(b),
       del: (p: string) => request(app).delete(`/api/v1${p}`).set(auth),
     };
   };
 
-  return { app, db, bus, changes, cognito, payments, paymentStatus, paymentValue, as, anon: request(app) };
+  return { app, db, bus, changes, payments, paymentStatus, paymentValue, as, anon: request(app) };
 }

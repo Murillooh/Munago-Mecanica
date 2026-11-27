@@ -21,8 +21,6 @@ import { AuthFeatures } from '../components/auth/AuthFeatures';
 import { useApp } from '../context/AppContext';
 import {
   authErrorMessage,
-  confirmPasswordReset,
-  confirmRegistration,
   isGoogleLoginEnabled,
   loginWithGoogle,
   register,
@@ -30,9 +28,8 @@ import {
   resendRegistrationCode,
 } from '../lib/auth';
 
-// login: e-mail e senha | newPassword: primeiro acesso (senha temporária do convite) | resetCode: código recebido por e-mail
-type AuthStep = 'login' | 'newPassword' | 'resetCode';
 // Cadastro (tela "Criar Conta"): form = dados + senha | code = código enviado ao e-mail
+// form: dados | code: aguardando a confirmação do e-mail (link enviado pelo Firebase)
 type SignupStep = 'form' | 'code';
 
 const inputClass = "w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl py-4 pl-12 pr-5 text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:ring-4 focus:ring-blue-600/10 focus:border-blue-600 outline-none transition-all text-sm font-medium";
@@ -100,17 +97,12 @@ const LegalNotice = () => (
 const Login: React.FC = () => {
   const {
     loginEmail,
-    completeNewPassword
   } = useApp();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
-  const [authStep, setAuthStep] = useState<AuthStep>('login');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmNewPassword, setConfirmNewPassword] = useState('');
-  const [resetCode, setResetCode] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
@@ -122,7 +114,6 @@ const Login: React.FC = () => {
   const [signupError, setSignupError] = useState('');
   const [registrationLoading, setRegistrationLoading] = useState(false);
   const [showSignupPassword, setShowSignupPassword] = useState(false);
-  const [signupCode, setSignupCode] = useState('');
   const [regForm, setRegForm] = useState({
     name: '',
     email: '',
@@ -140,9 +131,8 @@ const Login: React.FC = () => {
     setRegistrationLoading(true);
     try {
       await register(regForm.name, regForm.email, regForm.password);
-      setSignupCode('');
       setSignupStep('code');
-      toast.success(`Enviamos um código de verificação para ${regForm.email}.`);
+      toast.success(`Enviamos um link de confirmação para ${regForm.email}.`);
     } catch (error) {
       console.error('Signup error:', error);
       setSignupError(authErrorMessage(error));
@@ -156,8 +146,7 @@ const Login: React.FC = () => {
     setSignupError('');
     setRegistrationLoading(true);
     try {
-      await confirmRegistration(regForm.email, signupCode);
-      // Conta confirmada: entra direto. O admin ainda precisa aprovar o acesso.
+      // E-mail confirmado pelo link: entra direto. O admin ainda precisa escolher a Base.
       await loginEmail(regForm.email, regForm.password);
       toast.success('Conta criada! Aguarde a liberação do administrador.');
     } catch (error) {
@@ -171,8 +160,8 @@ const Login: React.FC = () => {
   const handleResendCode = async () => {
     setSignupError('');
     try {
-      await resendRegistrationCode(regForm.email);
-      toast.success(`Enviamos um novo código para ${regForm.email}.`);
+      await resendRegistrationCode(regForm.email, regForm.password);
+      toast.success(`Enviamos um novo link para ${regForm.email}.`);
     } catch (error) {
       setSignupError(authErrorMessage(error));
     }
@@ -239,51 +228,19 @@ const Login: React.FC = () => {
   const focusCurrentView = () => {
     requestAnimationFrame(() => {
       const target = view === 'request'
-        ? (signupStep === 'code' ? 'signup-code-input' : 'reg-name-input')
+        ? (signupStep === 'code' ? 'btn-reg-submit' : 'reg-name-input')
         : 'btn-toggle-auth-mode';
       document.getElementById(target)?.focus();
     });
   };
 
-  const showsCredentials = authStep === 'login';
-  const showsCode = authStep === 'resetCode';
-  const showsNewPassword = authStep === 'newPassword' || authStep === 'resetCode';
-
-  const backToLogin = () => {
-    setAuthStep('login');
-    setNewPassword('');
-    setConfirmNewPassword('');
-    setResetCode('');
-    setLoginError('');
-  };
-
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
-
-    if (showsNewPassword && newPassword !== confirmNewPassword) {
-      setLoginError('As senhas não coincidem.');
-      return;
-    }
-
     setIsLoggingIn(true);
     try {
-      if (authStep === 'login') {
-        const result = await loginEmail(email, password);
-        if (result === 'NEW_PASSWORD_REQUIRED') {
-          setPassword('');
-          setAuthStep('newPassword');
-          return;
-        }
-        toast.success('Login realizado com sucesso!');
-      } else if (authStep === 'newPassword') {
-        await completeNewPassword(newPassword);
-        toast.success('Senha definida! Bem-vindo.');
-      } else {
-        await confirmPasswordReset(email, resetCode, newPassword);
-        backToLogin();
-        toast.success('Senha redefinida! Entre com a nova senha.');
-      }
+      await loginEmail(email, password);
+      toast.success('Login realizado com sucesso!');
     } catch (error) {
       console.error('Auth error:', error);
       setLoginError(authErrorMessage(error));
@@ -292,7 +249,7 @@ const Login: React.FC = () => {
     }
   };
 
-  // Sai do app para a tela do Google; a volta é tratada no AppContext.
+  // Abre o popup do Google; a sessão nova chega pelo onAuthStateChanged no AppContext.
   // No primeiro acesso o servidor cria a conta com nome e e-mail do Google (pendente de aprovação).
   const handleGoogleLogin = async (setError: (msg: string) => void) => {
     setError('');
@@ -305,7 +262,7 @@ const Login: React.FC = () => {
       await loginWithGoogle();
     } catch (error) {
       console.error('Google login error:', error);
-      setError('Não foi possível abrir o login do Google. Tente novamente.');
+      setError(authErrorMessage(error));
       setIsLoggingIn(false);
     }
   };
@@ -318,18 +275,12 @@ const Login: React.FC = () => {
     setLoginError('');
     try {
       await requestPasswordReset(email);
-      setAuthStep('resetCode');
-      toast.success('Se o e-mail estiver cadastrado, você receberá um código de verificação.');
+      toast.success('Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha.');
     } catch (error) {
       setLoginError(authErrorMessage(error));
     }
   };
 
-  const titles: Record<AuthStep, [string, string]> = {
-    login: ['Acessar Painel', 'Entre com suas credenciais para continuar'],
-    newPassword: ['Defina sua senha', 'Primeiro acesso: crie uma senha pessoal para substituir a temporária'],
-    resetCode: ['Redefinir senha', `Digite o código enviado para ${email} e a nova senha`],
-  };
 
   return (
     <div id="login-root-container" className="min-h-[100dvh] bg-zinc-950 flex flex-col items-center justify-center gap-6 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] md:p-6 relative overflow-hidden font-sans">
@@ -446,15 +397,15 @@ const Login: React.FC = () => {
               >
                 <div className="mb-10">
                   <h1 className="text-3xl font-bold text-zinc-900 dark:text-white mb-2 tracking-tight">
-                    {titles[authStep][0]}
+                    Acessar Painel
                   </h1>
                   <p className="text-zinc-500 dark:text-zinc-400 font-medium text-sm">
-                    {titles[authStep][1]}
+                    Entre com suas credenciais para continuar
                   </p>
                 </div>
 
                 <form onSubmit={handleAuth} className="space-y-4" aria-busy={isLoggingIn}>
-                  {showsCredentials && (
+                  {(
                     <>
                       <div className="space-y-1.5">
                         <label htmlFor="login-email-input" className="text-[10px] font-bold text-zinc-400 ml-1">E-mail</label>
@@ -507,69 +458,6 @@ const Login: React.FC = () => {
                     </>
                   )}
 
-                  {showsCode && (
-                    <div className="space-y-1.5">
-                      <label htmlFor="reset-code-input" className="text-[10px] font-bold text-zinc-400 ml-1">Código de verificação</label>
-                      <div className="relative group">
-                        <ShieldCheck className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 group-focus-within:text-blue-600 transition-colors" size={18} aria-hidden="true" />
-                        <input
-                          id="reset-code-input"
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                          value={resetCode}
-                          onChange={(e) => setResetCode(e.target.value)}
-                          required
-                          placeholder="123456"
-                          className={inputClass}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {showsNewPassword && (
-                    <>
-                      <div className="space-y-1.5">
-                        <label htmlFor="new-password-input" className="text-[10px] font-bold text-zinc-400 ml-1">Nova senha</label>
-                        <div className="relative group">
-                          <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 group-focus-within:text-blue-600 transition-colors" size={18} aria-hidden="true" />
-                          <input
-                            id="new-password-input"
-                            type={showNewPassword ? 'text' : 'password'}
-                            autoComplete="new-password"
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            required
-                            minLength={8}
-                            placeholder="••••••••"
-                            aria-describedby="new-password-hint"
-                            className={passwordInputClass}
-                          />
-                          <PasswordToggle visible={showNewPassword} onToggle={() => setShowNewPassword(v => !v)} />
-                        </div>
-                        <p id="new-password-hint" className="text-[11px] text-zinc-500 dark:text-zinc-400 ml-1">
-                          Mínimo de 8 caracteres, com letras minúsculas e números.
-                        </p>
-                      </div>
-                      <div className="space-y-1.5">
-                        <label htmlFor="confirm-password-input" className="text-[10px] font-bold text-zinc-400 ml-1">Confirmar nova senha</label>
-                        <div className="relative group">
-                          <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 group-focus-within:text-blue-600 transition-colors" size={18} aria-hidden="true" />
-                          <input
-                            id="confirm-password-input"
-                            type={showNewPassword ? 'text' : 'password'}
-                            autoComplete="new-password"
-                            value={confirmNewPassword}
-                            onChange={(e) => setConfirmNewPassword(e.target.value)}
-                            required
-                            minLength={8}
-                            placeholder="••••••••"
-                            className={passwordInputClass}
-                          />
-                          <PasswordToggle visible={showNewPassword} onToggle={() => setShowNewPassword(v => !v)} />
-                        </div>
-                      </div>
-                    </>
-                  )}
 
                   {loginError && (
                     <motion.div
@@ -597,7 +485,7 @@ const Login: React.FC = () => {
                       </>
                     ) : (
                       <>
-                        <span>{authStep === 'login' ? 'Entrar no Sistema' : 'Salvar nova senha'}</span>
+                        <span>Entrar no Sistema</span>
                         <ChevronRight size={18} aria-hidden="true" />
                       </>
                     )}
@@ -607,15 +495,15 @@ const Login: React.FC = () => {
                     <button
                       id="btn-toggle-auth-mode"
                       type="button"
-                      onClick={() => (authStep === 'login' ? goTo('request') : backToLogin())}
+                      onClick={() => goTo('request')}
                       className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                     >
-                      {authStep === 'login' ? 'Não tem uma conta? Crie uma agora' : 'Voltar para o login'}
+                      Não tem uma conta? Crie uma agora
                     </button>
                   </div>
                 </form>
 
-                {showsCredentials && (
+                {(
                   <>
                     <SocialDivider label="Ou continue com" />
                     <GoogleButton
@@ -653,7 +541,7 @@ const Login: React.FC = () => {
                     </h1>
                     <p className="text-zinc-500 dark:text-zinc-400 font-medium text-sm">
                       {signupStep === 'code'
-                        ? `Digite o código enviado para ${regForm.email}`
+                        ? `Abra o e-mail que enviamos para ${regForm.email}, clique no link e volte aqui`
                         : 'Preencha seus dados ou use o Google'}
                     </p>
                   </div>
@@ -728,26 +616,7 @@ const Login: React.FC = () => {
                         </div>
                       </div>
                     </>
-                  ) : (
-                    <div className="space-y-1">
-                      <label htmlFor="signup-code-input" className={regLabelClass}>Código de verificação</label>
-                      <div className="relative group">
-                        <ShieldCheck className={regIconClass} size={16} aria-hidden="true" />
-                        <input
-                          id="signup-code-input"
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                          required
-                          placeholder="123456"
-                          value={signupCode}
-                          onChange={e => setSignupCode(e.target.value)}
-                          aria-invalid={!!signupError}
-                          aria-describedby={signupError ? 'signup-error' : undefined}
-                          className={regInputClass}
-                        />
-                      </div>
-                    </div>
-                  )}
+                  ) : null}
 
                   {signupError && (
                     <div
@@ -771,7 +640,7 @@ const Login: React.FC = () => {
                         <Loader2 className="animate-spin" aria-hidden="true" />
                         <span className="sr-only">Aguarde...</span>
                       </>
-                    ) : signupStep === 'code' ? 'Confirmar e Entrar' : 'Criar minha Conta'}
+                    ) : signupStep === 'code' ? 'Já confirmei, entrar' : 'Criar minha Conta'}
                   </button>
 
                   {signupStep === 'code' && (
@@ -781,7 +650,7 @@ const Login: React.FC = () => {
                         onClick={handleResendCode}
                         className="text-xs font-bold text-zinc-400 hover:text-blue-600 transition-colors cursor-pointer"
                       >
-                        Não recebeu? Reenviar código
+                        Não recebeu? Reenviar link
                       </button>
                     </div>
                   )}

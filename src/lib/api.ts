@@ -21,7 +21,7 @@ export function setActiveWorkspace(id: string | null) {
   } catch { /* sem storage: fica na própria oficina */ }
 }
 
-/** fetch com o token do Cognito. Use para qualquer rota /api do próprio servidor. */
+/** fetch com o token do login (Firebase). Use para qualquer rota /api do próprio servidor. */
 export async function authFetch(input: string, init: RequestInit = {}): Promise<Response> {
   const token = await getIdToken();
   const headers = new Headers(init.headers);

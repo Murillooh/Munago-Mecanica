@@ -16,15 +16,8 @@ import {
   setStoredSoundAlertsEnabled,
   soundManager
 } from '../lib/audioAlert';
-import {
-  login as cognitoLogin,
-  logout as cognitoLogout,
-  completeNewPassword as cognitoCompleteNewPassword,
-  getIdToken,
-  isOAuthReturn,
-  type LoginResult,
-} from '../lib/auth';
-import { Hub } from 'aws-amplify/utils';
+import { auth, login as firebaseLogin, logout as firebaseLogout, getIdToken } from '../lib/auth';
+import { onAuthStateChanged } from 'firebase/auth';
 import { apiGet, apiPost, apiPatch, apiDelete, hydrateDates, subscribeChanges, ApiRequestError, setActiveWorkspace } from '../lib/api';
 import { useGoogleAuth, fetchGoogleAccessToken } from '../hooks/useGoogleAuth';
 
@@ -97,7 +90,7 @@ export interface Workspace {
   userCount?: number;
 }
 
-/** Usuário autenticado (Cognito). Mesmos nomes de campo que as telas usavam do Firebase. */
+/** Usuário autenticado (Firebase). Mesmos nomes de campo que as telas usavam do Firebase. */
 export interface AppUser {
   uid: string;
   email: string;
@@ -288,9 +281,7 @@ interface AppContextType {
   canApproveOS: boolean;
   /** Abre a OS da moto de um aviso. */
   openMotoOS: (n: Notification) => void;
-  /** 'NEW_PASSWORD_REQUIRED' no primeiro acesso (senha temporária do convite). */
-  loginEmail: (email: string, pass: string) => Promise<LoginResult>;
-  completeNewPassword: (newPassword: string) => Promise<void>;
+  loginEmail: (email: string, pass: string) => Promise<void>;
   handleLogout: () => Promise<void>;
   /** Relê o perfil no servidor (ex.: tela de acesso pendente verificando se já foi aprovado). */
   refreshProfile: () => Promise<void>;
@@ -505,7 +496,7 @@ export const AppProvider = ({ children }: { children: any }) => {
     unreadIdsRef.current = null;
   };
 
-  /** Lê a sessão do Cognito e o perfil no servidor (/me cria o perfil no primeiro acesso). */
+  /** Lê a sessão do Firebase e o perfil no servidor (/me cria o perfil no primeiro acesso). */
   const loadSession = useCallback(async () => {
     const token = await getIdToken();
     if (!token) {
@@ -519,7 +510,7 @@ export const AppProvider = ({ children }: { children: any }) => {
       setUser({ uid: p.uid, email: p.email, displayName: p.name, photoURL: p.photoURL ?? null });
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === 401) {
-        await cognitoLogout().catch(() => {});
+        await firebaseLogout().catch(() => {});
         setUser(null);
         setProfile(null);
         return;
@@ -533,17 +524,8 @@ export const AppProvider = ({ children }: { children: any }) => {
       .catch((e) => handleApiError(e, 'Não foi possível carregar sua sessão.'))
       .finally(() => setLoading(false));
 
-    // Volta do Google: o Amplify troca o ?code= por tokens e avisa pelo Hub.
-    const stopListening = Hub.listen('auth', ({ payload }) => {
-      if (payload.event === 'signInWithRedirect') finish();
-      if (payload.event === 'signInWithRedirect_failure') {
-        console.error('Google sign-in failed:', payload.data);
-        toast.error('Não foi possível entrar com o Google. Tente novamente.');
-        setLoading(false);
-      }
-    });
-    if (!isOAuthReturn()) finish();
-    return stopListening;
+    // Primeira chamada = sessão restaurada; depois, a cada entrada/saída (inclusive o popup do Google).
+    return onAuthStateChanged(auth, () => { finish(); });
   }, [loadSession]);
 
   const isSuperAdmin = !!profile?.isSuperAdmin;
@@ -642,14 +624,8 @@ export const AppProvider = ({ children }: { children: any }) => {
     });
   }, [isApproved, canManageUsers, canSeeNotifications, isSuperAdmin, loadSession]);
 
-  const loginEmail = async (email: string, pass: string): Promise<LoginResult> => {
-    const result = await cognitoLogin(email, pass);
-    if (result === 'DONE') await loadSession();
-    return result;
-  };
-
-  const completeNewPassword = async (newPassword: string) => {
-    await cognitoCompleteNewPassword(newPassword);
+  const loginEmail = async (email: string, pass: string) => {
+    await firebaseLogin(email, pass);
     await loadSession();
   };
 
@@ -662,7 +638,7 @@ export const AppProvider = ({ children }: { children: any }) => {
       sessionStorage.clear();
       setActiveWorkspace(null);
 
-      await cognitoLogout();
+      await firebaseLogout();
 
       setUser(null);
       setProfile(null);
@@ -863,12 +839,12 @@ export const AppProvider = ({ children }: { children: any }) => {
     }
   };
 
-  // O Cognito envia o e-mail de convite com senha temporária.
+  // Sem e-mail de convite: a pessoa entra com este e-mail (Google ou criando a senha) e o sistema a reconhece.
   const addUserByEmailAction = async (email: string, name: string, role: 'admin' | 'editor' | 'viewer', permissions?: UserPermissions) => {
     const toastId = toast.loading('Processando novo usuário...');
     try {
       await apiPost('/users', { email, name, role, permissions: permissions || getDefaultPermissions(role) });
-      toast.success('Usuário criado! O convite com a senha temporária foi enviado por e-mail.', { id: toastId });
+      toast.success('Usuário cadastrado! Peça para a pessoa entrar no sistema com este e-mail (Google ou "Criar conta").', { id: toastId });
     } catch (error) {
       toast.error(error instanceof Error && error.message ? error.message : 'Erro ao adicionar usuário.', { id: toastId });
     }
@@ -1015,7 +991,6 @@ export const AppProvider = ({ children }: { children: any }) => {
       canApproveOS,
       openMotoOS: (n: Notification) => openMotoOSRef.current(n),
       loginEmail,
-      completeNewPassword,
       handleLogout,
       refreshProfile: loadSession,
       isSuperAdmin,

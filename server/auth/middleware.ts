@@ -35,7 +35,7 @@ export interface TokenClaims {
   email?: unknown;
   email_verified?: unknown;
   name?: unknown;
-  /** Foto do Google (mapeamento de atributo picture no Cognito). */
+  /** Foto do Google (login com Google). */
   picture?: unknown;
 }
 
@@ -46,7 +46,7 @@ export interface TokenVerifier {
 const deny = (status: number, code: string, error: string) => ({ status, body: { error, code } });
 
 /**
- * Valida o ID token do Cognito e carrega o perfil em `req.user` e a oficina em `req.workspaceId`.
+ * Valida o ID token (Firebase Auth) e carrega o perfil em `req.user` e a oficina em `req.workspaceId`.
  * No primeiro acesso: vincula usuário pré-cadastrado pelo e-mail (só se verificado) ou cria
  * uma oficina nova com o usuário como admin dela.
  */
@@ -71,6 +71,12 @@ export function authMiddleware(opts: { db: DB; verifier: TokenVerifier; bootstra
     const email = String(claims.email ?? '').trim().toLowerCase();
     const emailVerified = claims.email_verified === true || claims.email_verified === 'true';
     const name = String(claims.name ?? '').trim() || 'Usuário';
+    // E-mail/senha sem confirmar o e-mail não entra: senão alguém cadastraria o e-mail de outra pessoa
+    // e ficaria na fila de aprovação (ou herdaria o cadastro feito pelo admin) como se fosse ela.
+    if (!emailVerified) {
+      const d = deny(403, 'EMAIL_NOT_VERIFIED', 'Confirme seu e-mail pelo link que enviamos antes de entrar.');
+      return res.status(d.status).json(d.body);
+    }
 
     try {
       const result = await opts.db.transaction(async (tx) => {
@@ -81,9 +87,7 @@ export function authMiddleware(opts: { db: DB; verifier: TokenVerifier; bootstra
           ? await tx.select().from(users).where(sql`lower(${users.email}) = ${email}`)
           : [];
         if (byEmail) {
-          // Sem e-mail verificado, qualquer um poderia assumir a conta de outro pelo e-mail.
-          if (!emailVerified) return { denied: deny(403, 'EMAIL_NOT_VERIFIED', 'E-mail não verificado.') };
-          // Mesma pessoa por outro login (senha × Google têm subs diferentes no Cognito,
+          // Mesma pessoa por outro login (contas criadas pelo admin ganham id provisório,
           // ou usuário migrado): o id interno não muda, para não quebrar o histórico.
           return { user: byEmail };
         }
@@ -113,16 +117,15 @@ export function authMiddleware(opts: { db: DB; verifier: TokenVerifier; bootstra
         return { user: created };
       });
 
-      if ('denied' in result && result.denied) return res.status(result.denied.status).json(result.denied.body);
       // Foto do Google: grava quando chega uma nova (só https; login por senha não traz picture).
       const picture = typeof claims.picture === 'string' && claims.picture.startsWith('https://') ? claims.picture : null;
-      if (picture && result.user!.photoUrl !== picture) {
-        await opts.db.update(users).set({ photoUrl: picture }).where(eq(users.id, result.user!.id));
-        result.user!.photoUrl = picture;
+      if (picture && result.user.photoUrl !== picture) {
+        await opts.db.update(users).set({ photoUrl: picture }).where(eq(users.id, result.user.id));
+        result.user.photoUrl = picture;
       }
       const isSuperAdmin = emailVerified && admins.has(email);
-      req.user = { ...result.user!, isSuperAdmin };
-      req.workspaceId = result.user!.workspaceId;
+      req.user = { ...result.user, isSuperAdmin };
+      req.workspaceId = result.user.workspaceId;
 
       // Admin geral pode operar em outra oficina; o id precisa existir.
       const requested = req.headers[WORKSPACE_HEADER];

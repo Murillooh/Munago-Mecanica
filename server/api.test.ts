@@ -611,15 +611,16 @@ describe('API v1', () => {
   });
 
   describe('users', () => {
-    it('admin cria usuário via Cognito', async () => {
+    it('admin cadastra pelo e-mail; no 1º login a pessoa é reconhecida e já entra aprovada', async () => {
       const res = await h.as('admin').post('/users', { email: 'Novo@X.com', name: 'Novo', role: 'editor' }).expect(201);
-      expect(h.cognito.createUser).toHaveBeenCalledWith('novo@x.com', 'Novo');
-      expect(res.body).toMatchObject({ id: 'cognito-sub-1', email: 'novo@x.com', role: 'editor', status: 'approved' });
+      expect(res.body).toMatchObject({ email: 'novo@x.com', role: 'editor', status: 'approved', workspaceId: 'default' });
+      // O login (Firebase) traz outro id; o servidor acha a pessoa pelo e-mail verificado.
+      const me = (await request(h.app).get('/api/v1/me').set('Authorization', 'Bearer firebase-uid-novo|novo@x.com').expect(200)).body;
+      expect(me).toMatchObject({ id: res.body.id, status: 'approved' });
     });
 
     it('e-mail já cadastrado → 409', async () => {
       await h.as('admin').post('/users', { email: 'editor@x.com', name: 'E', role: 'editor' }).expect(409);
-      expect(h.cognito.createUser).not.toHaveBeenCalled();
     });
 
     it('não-admin não lista nem cria', async () => {
@@ -648,9 +649,8 @@ describe('API v1', () => {
       await h.as('admin').del('/users/admin').expect(400);
     });
 
-    it('excluir tira da oficina e do Cognito, e a pessoa não volta para a fila', async () => {
+    it('excluir tira da oficina e a pessoa não volta para a fila', async () => {
       await h.as('admin').del('/users/viewer').expect(204);
-      expect(h.cognito.deleteUser).toHaveBeenCalledWith('viewer@x.com');
       expect((await h.as('admin').get('/users').expect(200)).body.map((u: { id: string }) => u.id)).not.toContain('viewer');
       // Entrar de novo (ex.: Google) não recria como pendente: fica barrado e fora da fila de aprovação.
       await h.as('viewer').get('/products').expect(403);
@@ -671,7 +671,6 @@ describe('API v1', () => {
       expect(ok.body.user.workspaceId).not.toBe('default');
       const [w] = await h.db.select().from(workspaces).where(eq(workspaces.id, ok.body.user.workspaceId));
       expect(w.name).toBe('Oficina da Maria');
-      expect(h.cognito.createUser).toHaveBeenCalledWith('maria@oficina.com', 'Maria');
       expect((await h.as('boss').get('/access-requests?status=pending')).body).toHaveLength(0);
     });
 
@@ -881,9 +880,10 @@ describe('API v1', () => {
 
       await h.as('boss').del('/admin/workspaces/other').send({ confirmName: 'Outra Oficina' }).expect(204);
       expect(await h.db.select().from(workspaces).where(eq(workspaces.id, 'other'))).toHaveLength(0);
-      expect(await h.db.select().from(users).where(eq(users.id, 'outsider'))).toHaveLength(0);
+      // Membros ficam como removidos (sem oficina, negados) para não voltarem à fila no próximo login.
+      const [gone] = await h.db.select().from(users).where(eq(users.id, 'outsider'));
+      expect(gone).toMatchObject({ workspaceId: UNASSIGNED_WORKSPACE, status: 'denied' });
       expect(await h.db.select().from(products).where(eq(products.workspaceId, 'other'))).toHaveLength(0);
-      expect(h.cognito.deleteUser).toHaveBeenCalledWith('outsider@y.com');
       // Dados da oficina do admin geral continuam.
       expect(await h.db.select().from(users).where(eq(users.id, 'admin'))).toHaveLength(1);
     });

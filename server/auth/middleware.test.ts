@@ -98,9 +98,10 @@ describe('authMiddleware', () => {
     expect(missing.body.code).toBe('WORKSPACE_NOT_FOUND');
   });
 
-  it('admin geral exige e-mail verificado', async () => {
-    const res = await request(buildApp(db)).get('/me').set(auth('s2|boss@x.com|false')).expect(200);
-    expect(res.body.isSuperAdmin).toBe(false);
+  it('e-mail não confirmado não entra (nem como admin geral, nem cai na fila)', async () => {
+    const res = await request(buildApp(db)).get('/me').set(auth('s2|boss@x.com|false')).expect(403);
+    expect(res.body.code).toBe('EMAIL_NOT_VERIFIED');
+    expect(await db.select().from(users)).toHaveLength(0);
   });
 
   it('substring do e-mail não dá admin geral (regra antiga "murillo")', async () => {

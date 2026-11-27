@@ -14,6 +14,7 @@ import { createAiSearchesRouter } from './routes/aiSearches';
 import { createBackupsRouter } from './routes/backups';
 import { createAdminRouter } from './routes/admin';
 import { createMotoCheckinsRouter } from './routes/motoCheckins';
+import { createOutsourcedMaintenanceRouter } from './routes/outsourcedMaintenance';
 
 export interface ApiOptions extends ApiDeps {
   verifier: TokenVerifier;
@@ -26,10 +27,10 @@ export interface ApiOptions extends ApiDeps {
   extra?: (r: Router) => void;
 }
 
-/** Monta /api/v1: rotas públicas primeiro, depois auth Cognito + rotas protegidas. */
+/** Monta /api/v1: rotas públicas primeiro, depois login (Firebase) + rotas protegidas. */
 export function createApiRouter(opts: ApiOptions): Router {
   const api = Router();
-  const deps: ApiDeps = { db: opts.db, bus: opts.bus, cognito: opts.cognito, payments: opts.payments };
+  const deps: ApiDeps = { db: opts.db, bus: opts.bus, payments: opts.payments };
 
   const pub = createPublicAccessRequestRouter(deps);
   if (opts.publicLimiter) api.post('/access-requests', opts.publicLimiter);
@@ -44,7 +45,7 @@ export function createApiRouter(opts: ApiOptions): Router {
   for (const make of [
     createUsersRouter, createSettingsRouter, createProductsRouter, createCategoriesRouter,
     createTransactionsRouter, createServicesRouter, createServiceOrdersRouter, createNotificationsRouter, createAiSearchesRouter, createBackupsRouter, createAdminRouter,
-    createMotoCheckinsRouter,
+    createMotoCheckinsRouter, createOutsourcedMaintenanceRouter,
   ]) {
     api.use(make(deps));
   }

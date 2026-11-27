@@ -20,7 +20,7 @@ export default defineConfig(() => {
           // e só baixa de novo o código do app que mudou.
           manualChunks: {
             react: ['react', 'react-dom', 'react-router-dom'],
-            amplify: ['aws-amplify'],
+            firebase: ['firebase/app', 'firebase/auth'],
             motion: ['motion'],
             charts: ['recharts'],
           },

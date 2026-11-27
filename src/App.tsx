@@ -31,6 +31,8 @@ const Notifications = lazy(() => import('./pages/Notifications').then(m => ({ de
 const SettingsView = lazy(() => import('./pages/Settings').then(m => ({ default: m.SettingsView })));
 const Users = lazy(() => import('./pages/Users').then(m => ({ default: m.Users })));
 const Login = lazy(() => import('./pages/Login'));
+const AuthAction = lazy(() => import('./pages/AuthAction'));
+import { authActionParams } from './lib/auth';
 const MotoCheckins = lazy(() => import('./pages/MotoCheckins').then(m => ({ default: m.MotoCheckins })));
 const AdminPanel = lazy(() => import('./pages/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
@@ -254,6 +256,15 @@ const RootApp = () => {
 
 const RootScreens: React.FC<{ onPageReady: () => void }> = ({ onPageReady }) => {
   const { user, profile, handleLogout, settings, refreshProfile } = useApp();
+
+  // Link do e-mail (confirmar e-mail / nova senha): mostra a página própria, logado ou não.
+  const action = authActionParams();
+  if (action) return (
+    <Suspense fallback={<div className="min-h-dvh bg-zinc-950"><PageFallback /></div>}>
+      <AuthAction mode={action.mode} code={action.code} />
+      <ReadySignal onReady={onPageReady} />
+    </Suspense>
+  );
 
   if (!user) return (
     <Suspense fallback={<div className="min-h-dvh bg-zinc-50 dark:bg-zinc-950"><PageFallback /></div>}>

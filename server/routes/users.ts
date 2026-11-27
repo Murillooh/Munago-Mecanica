@@ -57,12 +57,15 @@ const accessRequestInput = z.object({
 
 const withPermissions = (u: AuthUser) => ({ ...u, permissions: effectivePermissions(u) });
 
-export function createUsersRouter({ db, bus, cognito }: ApiDeps) {
+export function createUsersRouter({ db, bus }: ApiDeps) {
   const r = Router();
 
   const isAdmin = (u: AuthUser) => u.role === 'admin' || !!u.isSuperAdmin;
 
-  /** Cria no Cognito (convite por e-mail) e no banco, já aprovado, dentro da oficina indicada. */
+  /**
+   * Cadastra já aprovado, dentro da oficina indicada. A conta de login a pessoa cria sozinha
+   * (Google ou e-mail/senha) com este e-mail; no 1º acesso o sistema a acha pelo e-mail.
+   */
   async function createUser(input: z.infer<typeof newUserInput>, actor: AuthUser, workspaceId: string) {
     // Com perfil, o cargo vem dele e as permissões ficam as do perfil.
     const role = input.profile ? PROFILES[input.profile].role : input.role!;
@@ -80,7 +83,7 @@ export function createUsersRouter({ db, bus, cognito }: ApiDeps) {
     }
 
 
-    const sub = await cognito.createUser(input.email, input.name);
+    const sub = newId();
     const [row] = await db.insert(users).values({
       id: sub,
       workspaceId,
@@ -155,12 +158,6 @@ export function createUsersRouter({ db, bus, cognito }: ApiDeps) {
     if (!target) return res.status(204).end();
     if (target.role === 'admin' && !isAdmin(actor)) {
       throw new ApiError(403, 'ADMIN_ONLY', 'Apenas administradores podem excluir administradores.');
-    }
-    try {
-      await cognito.deleteUser(target.email);
-    } catch (e) {
-      // Usuário migrado que nunca entrou pode não existir no Cognito.
-      if ((e as { name?: string })?.name !== 'UserNotFoundException') throw e;
     }
     // Sai da oficina e fica como "removido" fora de qualquer lista. Sem esse registro, o próximo
     // login (ex.: Google) recriava a pessoa como pendente e ela voltava para a fila de aprovação.

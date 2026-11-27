@@ -214,7 +214,7 @@ export const Users = () => {
         name: newUser.name,
         profile: newUser.profile,
       });
-      toast.success('Usuário criado! O convite com a senha temporária foi enviado por e-mail.');
+      toast.success('Usuário cadastrado! Peça para a pessoa entrar no sistema com este e-mail (Google ou "Criar conta").');
       setIsAddModalOpen(false);
       setNewUser(EMPTY_NEW_USER);
     } catch (err: any) {
@@ -599,14 +599,14 @@ export const Users = () => {
           <Dialog
             labelId="new-user-title"
             title="Novo usuário"
-            subtitle="A pessoa recebe por e-mail uma senha temporária para o primeiro acesso."
+            subtitle={'A pessoa entra com este e-mail pelo Google ou em "Criar conta"; o acesso já fica liberado.'}
             onClose={() => setIsAddModalOpen(false)}
             footer={
               <>
                 <button type="button" onClick={() => setIsAddModalOpen(false)} className={ghostBtn}>Cancelar</button>
                 <button type="submit" form="new-user-form" disabled={isSubmitting} className={primaryBtn}>
                   {isSubmitting ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}
-                  {isSubmitting ? 'Enviando convite…' : 'Criar e enviar convite'}
+                  {isSubmitting ? 'Cadastrando…' : 'Cadastrar acesso'}
                 </button>
               </>
             }

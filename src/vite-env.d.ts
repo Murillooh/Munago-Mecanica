@@ -1,10 +1,11 @@
 /// <reference types="vite/client" />
 
+/** Configuração pública do Firebase Auth (Console do Firebase › Configurações do projeto › Seus apps). */
 interface ImportMetaEnv {
-  readonly VITE_COGNITO_USER_POOL_ID: string;
-  readonly VITE_COGNITO_CLIENT_ID: string;
-  /** Domínio do Cognito para login com Google (ex.: munago-estoque.auth.sa-east-1.amazoncognito.com). */
-  readonly VITE_COGNITO_DOMAIN?: string;
+  readonly VITE_FIREBASE_API_KEY?: string;
+  readonly VITE_FIREBASE_AUTH_DOMAIN?: string;
+  readonly VITE_FIREBASE_PROJECT_ID?: string;
+  readonly VITE_FIREBASE_APP_ID?: string;
 }
 
 interface ImportMeta {

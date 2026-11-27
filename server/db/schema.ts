@@ -306,3 +306,98 @@ export const googleConnections = pgTable('google_connections', {
   scope: text('scope'),
   updatedAt: updatedAt(),
 });
+
+// ---- Manutenção terceirizada: oficinas parceiras, tabela de preços e OS enviadas a elas ----
+
+export const outsourcedOrderStatusEnum = pgEnum('outsourced_order_status', [
+  'ORCAMENTO', 'AGUARDANDO_APROVACAO', 'APROVADA', 'EM_EXECUCAO', 'CONCLUIDA', 'REPROVADA', 'CANCELADA',
+]);
+export const outsourcedItemTypeEnum = pgEnum('outsourced_item_type', ['PECA', 'SERVICO']);
+const percent = (name: string) => numeric(name, { precision: 5, scale: 2, mode: 'number' });
+
+/** Oficina parceira que faz manutenção para a Base. */
+export const partnerWorkshops = pgTable('partner_workshops', {
+  id: text('id').primaryKey(),
+  workspaceId: workspaceId(), // unidade (Base)
+  name: text('name').notNull(),
+  cnpj: text('cnpj').notNull(),
+  contactName: text('contact_name'),
+  phone: text('phone'),
+  email: text('email'),
+  address: text('address'),
+  active: boolean('active').notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex('partner_workshops_cnpj_uq').on(t.workspaceId, t.cnpj)]);
+
+/** Tabela de serviços combinada com a oficina: mão de obra e prazo. */
+export const partnerServicePrices = pgTable('partner_service_prices', {
+  id: text('id').primaryKey(),
+  workshopId: text('workshop_id').notNull().references(() => partnerWorkshops.id, { onDelete: 'cascade' }),
+  description: text('description').notNull(),
+  laborValue: money('labor_value').notNull(),
+  leadTimeDays: integer('lead_time_days').notNull(),
+  active: boolean('active').notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [uniqueIndex('partner_service_prices_uq').on(t.workshopId, t.description)]);
+
+/** Peça com valor negociado para a manutenção terceirizada. */
+export const partnerParts = pgTable('partner_parts', {
+  id: text('id').primaryKey(),
+  workspaceId: workspaceId(),
+  code: text('code').notNull(),
+  description: text('description').notNull(),
+  supplier: text('supplier'),
+  negotiatedValue: money('negotiated_value').notNull(),
+  active: boolean('active').notNull().default(true),
+}, (t) => [uniqueIndex('partner_parts_code_uq').on(t.workspaceId, t.code)]);
+
+/** OS enviada à oficina parceira: orçamento, aprovação, execução e custo com margem. */
+export const outsourcedOrders = pgTable('outsourced_orders', {
+  id: text('id').primaryKey(),
+  number: integer('number').notNull().generatedAlwaysAsIdentity(),
+  workspaceId: workspaceId(), // unidade (Base)
+  // Sem cadastro de veículo no sistema: a moto é identificada pela placa.
+  plate: text('plate').notNull(),
+  workshopId: text('workshop_id').notNull().references(() => partnerWorkshops.id, { onDelete: 'restrict' }),
+  status: outsourcedOrderStatusEnum('status').notNull().default('ORCAMENTO'),
+  enteredAt: timestamp('entered_at', { withTimezone: true }).notNull().defaultNow(),
+  expectedAt: timestamp('expected_at', { withTimezone: true }),
+  leftAt: timestamp('left_at', { withTimezone: true }),
+  partsValue: money('parts_value').notNull().default(0),
+  laborValue: money('labor_value').notNull().default(0),
+  totalCost: money('total_cost').notNull().default(0),
+  marginPercent: percent('margin_percent').notNull().default(20),
+  marginValue: money('margin_value').notNull().default(0),
+  finalValue: money('final_value').notNull().default(0),
+  notes: text('notes'),
+  approvedById: text('approved_by_id').references(() => users.id, { onDelete: 'set null' }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex('outsourced_orders_number_uq').on(t.number),
+  index('outsourced_orders_workspace_idx').on(t.workspaceId),
+]);
+
+/** Item da OS terceirizada: peça ou serviço da tabela. */
+export const outsourcedOrderItems = pgTable('outsourced_order_items', {
+  id: text('id').primaryKey(),
+  orderId: text('order_id').notNull().references(() => outsourcedOrders.id, { onDelete: 'cascade' }),
+  type: outsourcedItemTypeEnum('type').notNull(),
+  partId: text('part_id').references(() => partnerParts.id, { onDelete: 'set null' }),
+  servicePriceId: text('service_price_id').references(() => partnerServicePrices.id, { onDelete: 'set null' }),
+  description: text('description').notNull(),
+  quantity: integer('quantity').notNull().default(1),
+  unitValue: money('unit_value').notNull(),
+  totalValue: money('total_value').notNull(),
+}, (t) => [index('outsourced_order_items_order_idx').on(t.orderId)]);
+
+/** Configuração da manutenção terceirizada, uma por Base (id = workspaces.id). */
+export const maintenanceSettings = pgTable('maintenance_settings', {
+  id: text('id').primaryKey().references(() => workspaces.id, { onDelete: 'cascade' }),
+  defaultMarginPercent: percent('default_margin_percent').notNull().default(20),
+  /** Diária líquida da locação: custo de cada dia com a moto parada. */
+  netDailyRentalValue: money('net_daily_rental_value').notNull().default(0),
+});
