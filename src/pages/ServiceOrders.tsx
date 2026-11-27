@@ -143,7 +143,10 @@ const PlateInput: React.FC<{ id: string; value: string; onChange: (v: string) =>
   </div>
 );
 
-export const ServiceOrders = () => {
+/** `asDialog`: abre só a ficha da OS por cima de outra tela (ex.: painel) e avisa quando fecha. */
+interface ServiceOrdersProps { asDialog?: { os: any | null; onClose: () => void } }
+
+export const ServiceOrders = ({ asDialog }: ServiceOrdersProps = {}) => {
   const { 
     serviceOrders, 
     products, 
@@ -157,8 +160,8 @@ export const ServiceOrders = () => {
   } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedOS, setSelectedOS] = useState<any | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(!!asDialog);
+  const [selectedOS, setSelectedOS] = useState<any | null>(asDialog?.os ?? null);
   const [isSaving, setIsSaving] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active');
@@ -347,7 +350,8 @@ export const ServiceOrders = () => {
   ];
 
   return (
-    <div className="w-full space-y-8 pb-20">
+    <div className={asDialog ? 'contents' : 'w-full space-y-8 pb-20'}>
+      {!asDialog && <>
       {/* Topo + resumo por etapa (clica e filtra) */}
       <PageHero
         icon={FileText}
@@ -546,9 +550,10 @@ export const ServiceOrders = () => {
           )}
         </div>
       )}
+      </>}
 
       {/* Ficha da OS */}
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={asDialog?.onClose}>
         {isModalOpen && (
           <div
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-zinc-950/60 backdrop-blur-sm sm:p-6"

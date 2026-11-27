@@ -52,6 +52,7 @@ import { Sparkline } from '../components/dashboard/Sparkline';
 import { HeroStat, PageHero, heroBtn, heroBtnPrimary } from '../components/PageHero';
 import { iconBadge, isBilledOS, osAmount, osBilledDate, startOfDayAgo, DAY_MS } from '../components/dashboard/utils';
 import { authFetch } from '../lib/api';
+import { ServiceOrders } from './ServiceOrders';
 
 interface DashboardProps {
   onSeeAllLowStock: () => void;
@@ -88,6 +89,7 @@ export const Dashboard = ({
   
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isDiagnosticOpen, setIsDiagnosticOpen] = useState(false);
+  const [osDialog, setOsDialog] = useState<{ os: any | null } | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
@@ -491,7 +493,7 @@ export const Dashboard = ({
             </button>
           )}
           {canManageOS && (
-            <button onClick={onNewOS} className={heroBtnPrimary}>
+            <button onClick={() => setOsDialog({ os: null })} className={heroBtnPrimary}>
               <Plus size={15} aria-hidden="true" />
               <span>Nova OS</span>
             </button>
@@ -776,7 +778,7 @@ export const Dashboard = ({
                     <li key={os.id}>
                       <button
                         type="button"
-                        onClick={onNewOS}
+                        onClick={() => setOsDialog({ os })}
                         className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50 cursor-pointer"
                       >
                         <div className="min-w-0 flex-1">
@@ -1038,6 +1040,9 @@ export const Dashboard = ({
         </div>
 
       </div>
+
+      {/* Ficha da OS aberta aqui mesmo, sem sair do painel */}
+      {osDialog && <ServiceOrders asDialog={{ os: osDialog.os, onClose: () => setOsDialog(null) }} />}
 
       {/* AI Diagnostic Slide-out Drawer / Modal */}
       <AnimatePresence>
