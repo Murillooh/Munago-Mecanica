@@ -51,17 +51,19 @@ describe('authMiddleware', () => {
     await request(buildApp(db)).get('/read').set(auth('s1|a@x.com')).expect(403);
   });
 
-  it('admin geral no primeiro acesso ganha a própria oficina', async () => {
+  it('admin geral no primeiro acesso é só o usuário: aprovado, sem Base própria', async () => {
+    const before = (await db.select().from(workspaces)).length;
     const res = await request(buildApp(db)).get('/me').set(auth('s2|boss@x.com')).expect(200);
-    expect(res.body).toMatchObject({ role: 'admin', status: 'approved', isSuperAdmin: true });
-    expect(res.body.workspaceId).not.toBe(UNASSIGNED_WORKSPACE);
-    const [w] = await db.select().from(workspaces).where(eq(workspaces.id, res.body.workspaceId));
-    expect(w.name).toBe('Base de Fulano');
+    expect(res.body).toMatchObject({ role: 'admin', status: 'approved', isSuperAdmin: true, workspaceId: UNASSIGNED_WORKSPACE });
+    expect(await db.select().from(workspaces)).toHaveLength(before);
   });
 
-  it('admin geral não "entra" na área de cadastros sem oficina', async () => {
-    const res = await request(buildApp(db)).get('/me').set(auth('s2|boss@x.com')).set('X-Workspace-Id', UNASSIGNED_WORKSPACE).expect(404);
-    expect(res.body.code).toBe('WORKSPACE_NOT_FOUND');
+  it('admin geral que tinha Base própria sai dela (a Base continua)', async () => {
+    await db.insert(workspaces).values({ id: 'minha', name: 'Base de Fulano' });
+    await db.insert(users).values({ id: 's2', workspaceId: 'minha', email: 'boss@x.com', name: 'Fulano', role: 'admin', status: 'approved' });
+    const res = await request(buildApp(db)).get('/me').set(auth('s2|boss@x.com')).expect(200);
+    expect(res.body.workspaceId).toBe(UNASSIGNED_WORKSPACE);
+    expect(await db.select().from(workspaces).where(eq(workspaces.id, 'minha'))).toHaveLength(1);
   });
 
   it('grava a foto do Google (só https) e atualiza quando muda', async () => {

@@ -28,6 +28,9 @@
     color: var(--foreground) !important;
     @apply min-h-dvh transition-colors duration-700 antialiased;
   }
+  /* Sem seleção de texto na interface (evita o "copiar/traduzir" ao clicar e arrastar); campos continuam editáveis */
+  body { -webkit-user-select: none; user-select: none; }
+  input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
   /* Sem barra de rolagem da página (a rolagem continua pela roda do mouse / toque) */
   html { scrollbar-width: none; }
   html::-webkit-scrollbar { display: none; }

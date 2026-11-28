@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { apiDelete, apiGet, apiPatch, setActiveWorkspace } from '../lib/api';
 import { useApp } from '../context/AppContext';
 import { SignupQueue } from '../components/SignupQueue';
+import { CsAccessEditor, type CsUser } from '../components/CsAccessEditor';
 import { HeroStat, PageHero, heroBtn } from '../components/PageHero';
 import { macZoomStyle } from '../lib/motion';
 
@@ -70,10 +71,14 @@ export const AdminPanel = () => {
   const [confirmName, setConfirmName] = useState('');
   const [deleting, setDeleting] = useState(false);
 
+  const [csAccess, setCsAccess] = useState<{ csUsers: CsUser[]; access: { userId: string; workspaceId: string }[] } | null>(null);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setData(await apiGet<Overview>('/admin/overview'));
+      const [overview, cs] = await Promise.all([apiGet<Overview>('/admin/overview'), apiGet<NonNullable<typeof csAccess>>('/admin/cs-access')]);
+      setData(overview);
+      setCsAccess(cs);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Não foi possível carregar o painel.');
     } finally {
@@ -302,6 +307,14 @@ export const AdminPanel = () => {
 
                   {isOpen && (
                     <div className="border-t border-zinc-100 px-4 py-3 dark:border-zinc-800">
+                      {w.external && csAccess && (
+                        <CsAccessEditor
+                          workspaceId={w.id}
+                          csUsers={csAccess.csUsers}
+                          selected={csAccess.access.filter(a => a.workspaceId === w.id).map(a => a.userId)}
+                          onSaved={ids => setCsAccess(c => c && ({ ...c, access: [...c.access.filter(a => a.workspaceId !== w.id), ...ids.map(userId => ({ userId, workspaceId: w.id }))] }))}
+                        />
+                      )}
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-zinc-50 px-3 py-2 dark:bg-zinc-800/50">
                         <p className="text-xs text-zinc-500 dark:text-zinc-400">Para editar acessos, aprovar ou remover alguém, abra a equipe desta Base.</p>
                         <button

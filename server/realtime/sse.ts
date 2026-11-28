@@ -30,8 +30,10 @@ export function sseHandler(bus: ChangeBus): RequestHandler {
     const pending = new Set<Resource>();
     let flush: ReturnType<typeof setTimeout> | undefined;
     const user = req.user!;
+    const active = req.workspaceId;
     const onChange = (r: Resource, scope: string) => {
-      if (!user.isSuperAdmin && scope !== user.workspaceId) return;
+      // Própria Base ou a aberta agora (ex.: CS numa oficina externa); admin geral recebe tudo.
+      if (!user.isSuperAdmin && scope !== user.workspaceId && scope !== active) return;
       pending.add(r);
       flush ??= setTimeout(() => {
         flush = undefined;

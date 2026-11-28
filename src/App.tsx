@@ -65,7 +65,8 @@ const AppContent: React.FC<{ onPageReady: () => void }> = ({ onPageReady }) => {
     profile,
     canViewReports,
     canCheckin,
-    canManageInventory
+    canManageInventory,
+    noBase
   } = useApp();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const navigate = useNavigate();
@@ -75,10 +76,12 @@ const AppContent: React.FC<{ onPageReady: () => void }> = ({ onPageReady }) => {
     // Visualizador antigo (sem perfil) só tem o painel.
     // Só depois do perfil carregar: antes disso todo mundo parece visualizador e a tela voltaria ao painel.
     if (!profile) return;
+    // Admin geral sem Base aberta: fica no Painel geral até escolher uma.
+    if (noBase) { if (activeTab !== 'admin') setActiveTab('admin'); return; }
     if (isViewer && !profile.profile && activeTab !== 'dashboard') setActiveTab('dashboard');
     // Perfil sem painel (mecânico, recepção, CS, estoquista) começa na tela do seu trabalho.
     else if (profile?.profile && activeTab === 'dashboard' && !canViewReports) setActiveTab('checkin'); // todos os setores do fluxo trabalham na OS de motos
-  }, [isViewer, profile, canViewReports, canCheckin, canManageInventory, activeTab, setActiveTab]);
+  }, [isViewer, profile, canViewReports, canCheckin, canManageInventory, activeTab, setActiveTab, noBase]);
 
   // Press ESC to exit monitor mode
   useEffect(() => {
@@ -280,6 +283,7 @@ const RootScreens: React.FC<{ onPageReady: () => void }> = ({ onPageReady }) => 
       <PendingApproval
         storeName={settings?.storeName || 'LocAgora Mecânica'}
         email={profile?.email}
+        request={{ workspaceId: profile?.requestedWorkspaceId, workshopName: profile?.requestedWorkshopName }}
         onRefresh={refreshProfile}
         onLogout={handleLogout}
       />

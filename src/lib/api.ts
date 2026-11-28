@@ -50,6 +50,7 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const apiGet = <T>(p: string) => api<T>(p);
 export const apiPost = <T>(p: string, body?: unknown) => api<T>(p, { method: 'POST', body: JSON.stringify(body ?? {}) });
 export const apiPatch = <T>(p: string, body: unknown) => api<T>(p, { method: 'PATCH', body: JSON.stringify(body) });
+export const apiPut = <T>(p: string, body: unknown) => api<T>(p, { method: 'PUT', body: JSON.stringify(body) });
 export const apiDelete = (p: string, body?: unknown) =>
   api<void>(p, { method: 'DELETE', ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 

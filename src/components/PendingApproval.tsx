@@ -4,12 +4,14 @@ import { Check, LogOut, RefreshCw } from 'lucide-react';
 import { AUTH_BG, AUTH_CHARACTER_URL, AUTH_PANEL_GRID } from './auth/authStyles';
 import { AuthFeatures } from './auth/AuthFeatures';
 import { Logo3D } from './Preloader';
+import { SignupRequestForm } from './SignupRequestForm';
+import { apiGet } from '../lib/api';
 
 const POLL_MS = 15_000;
 
 const STEPS = [
   { label: 'Conta criada', detail: 'Seu acesso já está cadastrado.', state: 'done' },
-  { label: 'Aguardando a Base', detail: 'Um administrador vai escolher a sua Base.', state: 'current' },
+  { label: 'Aguardando aprovação', detail: 'Quem administra a Base ou a LocAgora analisa o seu pedido.', state: 'current' },
   { label: 'Acesso liberado', detail: 'Você entra direto no sistema, sem recarregar.', state: 'todo' },
 ] as const;
 
@@ -32,9 +34,20 @@ const WaitingEmblem: React.FC = () => (
 export const PendingApproval: React.FC<{
   storeName: string;
   email?: string | null;
+  /** O que a pessoa pediu no 1º acesso (vazio = ainda não pediu: mostra o formulário). */
+  request: { workspaceId?: string | null; workshopName?: string | null };
   onRefresh: () => Promise<void>;
   onLogout: () => void;
-}> = ({ storeName, email, onRefresh, onLogout }) => {
+}> = ({ storeName, email, request, onRefresh, onLogout }) => {
+  const hasRequest = Boolean(request.workspaceId || request.workshopName);
+  const [editing, setEditing] = useState(!hasRequest);
+  const [baseName, setBaseName] = useState('');
+  useEffect(() => {
+    if (!request.workspaceId) return;
+    apiGet<{ id: string; name: string }[]>('/signup-options')
+      .then(list => setBaseName(list.find(b => b.id === request.workspaceId)?.name ?? ''))
+      .catch(() => {});
+  }, [request.workspaceId]);
   const [checking, setChecking] = useState(false);
   const [nextAt, setNextAt] = useState(() => Date.now() + POLL_MS);
   const [now, setNow] = useState(() => Date.now());
@@ -130,10 +143,27 @@ export const PendingApproval: React.FC<{
 
           <motion.div {...rise(0)}><WaitingEmblem /></motion.div>
 
+          {editing ? (
+            <motion.div {...rise(1)}>
+              <SignupRequestForm
+                initial={{ workspaceId: request.workspaceId, workshopName: request.workshopName }}
+                onSent={async () => { await onRefresh(); setEditing(false); }}
+                onCancel={hasRequest ? () => setEditing(false) : undefined}
+              />
+              <button type="button" onClick={onLogout} className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-zinc-400 transition-colors hover:text-white cursor-pointer">
+                <LogOut size={16} aria-hidden="true" /> Sair
+              </button>
+            </motion.div>
+          ) : (<>
           <motion.h1 {...rise(1)} className="text-3xl sm:text-4xl font-bold tracking-tight text-white">Acesso em análise</motion.h1>
           <motion.p {...rise(2)} className="mt-3 text-sm text-zinc-400 leading-relaxed max-w-md">
-            Um administrador vai escolher a Base em que você vai trabalhar e liberar o acesso em breve.
+            {request.workshopName
+              ? <>A LocAgora está analisando o cadastro da oficina <strong className="text-zinc-200">{request.workshopName}</strong>. Depois de aprovada, você mesmo coloca a sua equipe.</>
+              : <>Pedido enviado para {baseName ? <strong className="text-zinc-200">{baseName}</strong> : 'a Base escolhida'}. O administrador da Base vai liberar o seu acesso.</>}
           </motion.p>
+          <motion.button {...rise(2)} type="button" onClick={() => setEditing(true)} className="mt-2 text-xs font-semibold text-blue-400 underline-offset-2 hover:underline cursor-pointer">
+            Alterar pedido
+          </motion.button>
           {email && (
             <motion.p {...rise(3)} className="mt-4 inline-flex w-fit items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950/60 px-3 py-1.5 font-mono text-xs text-zinc-300">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
@@ -215,6 +245,7 @@ export const PendingApproval: React.FC<{
               <LogOut size={16} aria-hidden="true" /> Sair
             </button>
           </motion.div>
+          </>)}
         </div>
       </motion.div>
 

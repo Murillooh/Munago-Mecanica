@@ -767,7 +767,7 @@ describe('API v1', () => {
       expect(ids).not.toContain(UNASSIGNED_WORKSPACE);
       const { body } = await h.as('boss').get('/admin/overview');
       expect(body.workspaces.map((w: { id: string }) => w.id)).not.toContain(UNASSIGNED_WORKSPACE);
-      expect(body.totals.users).toBe(6);
+      expect(body.totals.users).toBe(5); // admin geral não pertence a nenhuma Base
       await h.as('boss').patch(`/admin/workspaces/${UNASSIGNED_WORKSPACE}`, { name: 'X' }).expect(404);
     });
   });
@@ -853,7 +853,7 @@ describe('API v1', () => {
       }).expect(201);
 
       const { body } = await h.as('boss').get('/admin/overview').expect(200);
-      expect(body.totals).toMatchObject({ workspaces: 2, users: 6, products: 1, serviceOrders: 1, revenue: 150 });
+      expect(body.totals).toMatchObject({ workspaces: 2, users: 5, products: 1, serviceOrders: 1, revenue: 150 });
       const def = body.workspaces.find((w: { id: string }) => w.id === 'default');
       expect(def).toMatchObject({ productCount: 1, lowStockCount: 1, stockValue: 10, serviceOrderCount: 1, revenue: 150 });
       expect(def.lastActivity).toBeTruthy();
@@ -888,9 +888,10 @@ describe('API v1', () => {
       expect(await h.db.select().from(users).where(eq(users.id, 'admin'))).toHaveLength(1);
     });
 
-    it('não exclui a própria oficina', async () => {
-      const res = await h.as('boss').del('/admin/workspaces/default').send({ confirmName: 'Munago Mecânica' }).expect(400);
-      expect(res.body.code).toBe('OWN_WORKSPACE');
+    it('admin geral sem Base aberta: rotas de dados pedem para escolher uma', async () => {
+      const res = await h.anon.get('/api/v1/products').set('Authorization', 'Bearer boss|boss@x.com').expect(409);
+      expect(res.body.code).toBe('NO_WORKSPACE');
+      await h.anon.get('/api/v1/admin/overview').set('Authorization', 'Bearer boss|boss@x.com').expect(200);
     });
   });
 

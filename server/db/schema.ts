@@ -1,6 +1,6 @@
 import type { MotoEvent, MotoItem, MotoStatus } from '../services/motoFlow.js';
 import {
-  pgTable, text, integer, numeric, boolean, timestamp, jsonb, index, uniqueIndex, pgEnum,
+  pgTable, text, integer, numeric, boolean, timestamp, jsonb, index, uniqueIndex, pgEnum, primaryKey,
 } from 'drizzle-orm/pg-core';
 
 export const roleEnum = pgEnum('role', ['admin', 'editor', 'viewer']);
@@ -70,8 +70,19 @@ export const users = pgTable('users', {
   unitId: text('unit_id').references(() => units.id, { onDelete: 'set null' }),
   photoUrl: text('photo_url'),
   legacyFirebaseUid: text('legacy_firebase_uid'),
+  /** Pedido feito no 1º acesso (enquanto aguarda): entrar numa Base da empresa... */
+  requestedWorkspaceId: text('requested_workspace_id').references(() => workspaces.id, { onDelete: 'set null' }),
+  /** ...ou cadastrar a própria oficina externa com este nome. */
+  requestedWorkshopName: text('requested_workshop_name'),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('users_email_uq').on(t.email), index('users_workspace_idx').on(t.workspaceId)]);
+
+/** Bases extras que a pessoa pode abrir além da própria (ex.: CS atendendo oficinas externas). */
+export const workspaceAccess = pgTable('workspace_access', {
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  workspaceId: workspaceId(),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.userId, t.workspaceId] })]);
 
 export const categories = pgTable('categories', {
   id: text('id').primaryKey(),

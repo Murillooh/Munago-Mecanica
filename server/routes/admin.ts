@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { asc, count, eq, inArray, max, ne, sql } from 'drizzle-orm';
-import { UNASSIGNED_WORKSPACE, aiSearches, products, serviceOrders, settings, transactions, users, workspaces } from '../db/schema.js';
+import { and, asc, count, eq, inArray, max, ne, sql } from 'drizzle-orm';
+import { UNASSIGNED_WORKSPACE, aiSearches, products, serviceOrders, settings, transactions, users, workspaceAccess, workspaces } from '../db/schema.js';
 import { ROLE_PERMISSIONS, requireSuperAdmin } from '../auth/middleware.js';
 import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 import { mergeSettings } from './settings.js';
@@ -12,6 +12,7 @@ const updateInput = z.object({
   external: z.boolean().optional(),
 }).strict().refine((v) => v.name !== undefined || v.external !== undefined, 'Nada para alterar.');
 const deleteInput = z.object({ confirmName: z.string() });
+const accessInput = z.object({ userIds: z.array(z.string().min(1).max(100)).max(200) }).strict();
 
 const latest = (...dates: (Date | null | undefined)[]) =>
   dates.reduce<Date | null>((a, d) => (d && (!a || d > a) ? d : a), null);
@@ -88,6 +89,41 @@ export function createAdminRouter({ db, bus }: ApiDeps) {
       },
       workspaces: list,
     });
+  }));
+
+  /** Pessoas do Time CS (de qualquer Base) e quais oficinas cada uma atende além da própria. */
+  r.get('/admin/cs-access', requireSuperAdmin, asyncHandler(async (_req, res) => {
+    const [csUsers, access] = await Promise.all([
+      db.select({ id: users.id, name: users.name, email: users.email, workspaceName: workspaces.name })
+        .from(users).innerJoin(workspaces, eq(workspaces.id, users.workspaceId))
+        .where(and(eq(users.profile, 'cs'), eq(users.status, 'approved'), ne(users.workspaceId, UNASSIGNED_WORKSPACE)))
+        .orderBy(asc(users.name)),
+      db.select({ userId: workspaceAccess.userId, workspaceId: workspaceAccess.workspaceId }).from(workspaceAccess),
+    ]);
+    res.json({ csUsers, access });
+  }));
+
+  /** Define quais pessoas do Time CS atendem esta oficina (substitui a lista). */
+  r.put('/admin/workspaces/:id/access', requireSuperAdmin, asyncHandler(async (req, res) => {
+    const { userIds } = accessInput.parse(req.body);
+    const w = await findWorkspace(req.params.id);
+    const valid = userIds.length
+      ? await db.select({ id: users.id, workspaceId: users.workspaceId }).from(users)
+        .where(and(inArray(users.id, userIds), eq(users.profile, 'cs'), eq(users.status, 'approved')))
+      : [];
+    if (valid.length !== new Set(userIds).size) throw new ApiError(400, 'NOT_CS', 'Só pessoas do Time CS podem ser liberadas.');
+    const before = await db.select({ userId: workspaceAccess.userId }).from(workspaceAccess).where(eq(workspaceAccess.workspaceId, w.id));
+    await db.transaction(async (tx) => {
+      await tx.delete(workspaceAccess).where(eq(workspaceAccess.workspaceId, w.id));
+      // A Base da própria pessoa não precisa de liberação.
+      const rows = valid.filter((u) => u.workspaceId !== w.id).map((u) => ({ userId: u.id, workspaceId: w.id }));
+      if (rows.length) await tx.insert(workspaceAccess).values(rows);
+    });
+    // Quem ganhou ou perdeu o acesso vê a lista de Bases atualizada.
+    const touched = new Set([...before.map((b) => b.userId), ...valid.map((u) => u.id)]);
+    const homes = touched.size ? await db.select({ workspaceId: users.workspaceId }).from(users).where(inArray(users.id, [...touched])) : [];
+    for (const h of new Set(homes.map((x) => x.workspaceId))) bus.emitChange(h, 'workspaces');
+    res.json({ userIds: valid.map((u) => u.id) });
   }));
 
   /** Renomeia a oficina (e o nome exibido nas configurações dela) e/ou marca como oficina externa. */

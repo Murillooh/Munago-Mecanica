@@ -79,7 +79,9 @@ export async function createHarness(extra?: (db: DB) => (r: Router) => void) {
   /** `workspace`: oficina pedida via header (só vale para o admin geral). */
   const as = (who: keyof typeof TOKENS, workspace?: string) => {
     const auth: Record<string, string> = { Authorization: `Bearer ${TOKENS[who]}` };
-    if (workspace) auth['X-Workspace-Id'] = workspace;
+    // O admin geral não tem Base própria: nos testes ele abre a 'default' se nenhuma for pedida.
+    const ws = workspace ?? (who === 'boss' ? 'default' : undefined);
+    if (ws) auth['X-Workspace-Id'] = ws;
     return {
       get: (p: string) => request(app).get(`/api/v1${p}`).set(auth),
       post: (p: string, b?: object) => request(app).post(`/api/v1${p}`).set(auth).send(b ?? {}),

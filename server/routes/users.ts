@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { and, asc, count, desc, eq, ne, sql } from 'drizzle-orm';
-import { UNASSIGNED_WORKSPACE, accessRequests, users, workspaces } from '../db/schema.js';
+import { and, asc, count, desc, eq, inArray, ne, or, sql } from 'drizzle-orm';
+import { UNASSIGNED_WORKSPACE, accessRequests, users, workspaceAccess, workspaces } from '../db/schema.js';
 import { PROFILES, PROFILE_IDS } from '../auth/profiles.js';
 import { ROLE_PERMISSIONS, effectivePermissions, requirePermission, requireSuperAdmin, ws, type AuthUser, type Role } from '../auth/middleware.js';
 import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
@@ -38,9 +38,17 @@ const userPatch = z.object({
 }).partial().strict();
 
 /** Destino do cadastro: uma oficina existente OU uma mecânica nova (só o admin geral cria). */
+/** Pedido do 1º acesso: entrar numa Base da empresa ou cadastrar a própria oficina (externa). */
+const signupRequestInput = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('internal'), workspaceId: z.string().trim().min(1).max(100) }),
+  z.object({ kind: z.literal('external'), workshopName: z.string().trim().min(2, 'Informe o nome da oficina.').max(100) }),
+]);
+
 const assignInput = z.object({
   workspaceId: z.string().trim().min(1).max(100).optional(),
   newWorkspaceName: z.string().trim().min(1).max(100).optional(),
+  /** Mecânica nova criada como oficina externa (sem Front nem Estoque). */
+  external: z.boolean().optional(),
   role,
   permissions: permissions.optional(),
 }).strict().refine((v) => Boolean(v.workspaceId) !== Boolean(v.newWorkspaceName), {
@@ -100,16 +108,20 @@ export function createUsersRouter({ db, bus }: ApiDeps) {
 
   // Sem requirePermission: usuário pendente precisa ler o próprio status.
   r.get('/me', asyncHandler(async (req, res) => {
-    const [workspace] = await db.select().from(workspaces).where(eq(workspaces.id, ws(req)));
+    // Sem ws(): quem aguarda (ou o admin geral sem Base aberta) também lê o próprio perfil.
+    const [workspace] = await db.select().from(workspaces).where(eq(workspaces.id, req.workspaceId!));
     res.json({ ...withPermissions(req.user!), isSuperAdmin: !!req.user!.isSuperAdmin, workspace: workspace ?? null });
   }));
 
-  /** Oficinas visíveis: todas para o admin geral, só a própria para os demais. */
+  /** Oficinas visíveis: todas para o admin geral; a própria e as liberadas (CS) para os demais. */
   r.get('/workspaces', requirePermission(), asyncHandler(async (req, res) => {
-    const rows = await db.select({ id: workspaces.id, name: workspaces.name, createdAt: workspaces.createdAt, userCount: count(users.id) })
+    const granted = db.select({ id: workspaceAccess.workspaceId }).from(workspaceAccess).where(eq(workspaceAccess.userId, req.user!.id));
+    const rows = await db.select({ id: workspaces.id, name: workspaces.name, external: workspaces.external, createdAt: workspaces.createdAt, userCount: count(users.id) })
       .from(workspaces)
       .leftJoin(users, eq(users.workspaceId, workspaces.id))
-      .where(req.user!.isSuperAdmin ? ne(workspaces.id, UNASSIGNED_WORKSPACE) : eq(workspaces.id, req.user!.workspaceId))
+      .where(req.user!.isSuperAdmin
+        ? ne(workspaces.id, UNASSIGNED_WORKSPACE)
+        : or(eq(workspaces.id, req.user!.workspaceId), inArray(workspaces.id, granted)))
       .groupBy(workspaces.id)
       .orderBy(asc(workspaces.name));
     res.json(rows);
@@ -174,9 +186,43 @@ export function createUsersRouter({ db, bus }: ApiDeps) {
   const pendingSignup = (id: string) =>
     and(eq(users.id, id), eq(users.workspaceId, UNASSIGNED_WORKSPACE), eq(users.status, 'pending'));
 
+  // ---- 1º acesso: a própria pessoa diz onde quer entrar (sem requirePermission: ainda está pendente) ----
+
+  /** Bases da empresa (não externas) que a pessoa pode pedir para entrar. */
+  r.get('/signup-options', asyncHandler(async (_req, res) => {
+    res.json(await db.select({ id: workspaces.id, name: workspaces.name }).from(workspaces)
+      .where(and(ne(workspaces.id, UNASSIGNED_WORKSPACE), eq(workspaces.external, false)))
+      .orderBy(asc(workspaces.name)));
+  }));
+
+  r.post('/signup-request', asyncHandler(async (req, res) => {
+    const input = signupRequestInput.parse(req.body);
+    const me = req.user!;
+    if (me.workspaceId !== UNASSIGNED_WORKSPACE || me.status !== 'pending') {
+      throw new ApiError(409, 'NOT_PENDING', 'Seu acesso já foi analisado.');
+    }
+    if (input.kind === 'internal') {
+      const [w] = await db.select({ id: workspaces.id }).from(workspaces)
+        .where(and(eq(workspaces.id, input.workspaceId), ne(workspaces.id, UNASSIGNED_WORKSPACE), eq(workspaces.external, false)));
+      if (!w) throw new ApiError(404, 'WORKSPACE_NOT_FOUND', 'Base não encontrada.');
+    }
+    const [row] = await db.update(users).set(input.kind === 'internal'
+      ? { requestedWorkspaceId: input.workspaceId, requestedWorkshopName: null }
+      : { requestedWorkspaceId: null, requestedWorkshopName: input.workshopName })
+      .where(eq(users.id, me.id)).returning();
+    bus.emitChange(ADMIN_SCOPE, 'users');
+    if (input.kind === 'internal') bus.emitChange(input.workspaceId, 'users');
+    res.json(withPermissions({ ...row, isSuperAdmin: me.isSuperAdmin }));
+  }));
+
   r.get('/signups', requireSuperAdmin, asyncHandler(async (_req, res) => {
-    const rows = await db.select({ id: users.id, name: users.name, email: users.email, createdAt: users.createdAt })
+    const rows = await db.select({
+      id: users.id, name: users.name, email: users.email, createdAt: users.createdAt,
+      requestedWorkspaceId: users.requestedWorkspaceId, requestedWorkshopName: users.requestedWorkshopName,
+      requestedWorkspaceName: workspaces.name,
+    })
       .from(users)
+      .leftJoin(workspaces, eq(workspaces.id, users.requestedWorkspaceId))
       .where(and(eq(users.workspaceId, UNASSIGNED_WORKSPACE), eq(users.status, 'pending')))
       .orderBy(asc(users.createdAt));
     res.json(rows);
@@ -201,12 +247,14 @@ export function createUsersRouter({ db, bus }: ApiDeps) {
       if (input.newWorkspaceName) {
         workspaceId = newId();
         targetRole = 'admin';
-        await tx.insert(workspaces).values({ id: workspaceId, name: input.newWorkspaceName });
+        await tx.insert(workspaces).values({ id: workspaceId, name: input.newWorkspaceName, external: input.external ?? false });
       }
       const [updated] = await tx.update(users).set({
         workspaceId,
         role: targetRole,
         status: 'approved',
+        requestedWorkspaceId: null,
+        requestedWorkshopName: null,
         permissions: targetRole === input.role && input.permissions ? input.permissions : ROLE_PERMISSIONS[targetRole],
       }).where(pendingSignup(req.params.id)).returning();
       // Outro admin atendeu antes (ou não é um cadastro na fila): desfaz a oficina criada.
@@ -219,10 +267,46 @@ export function createUsersRouter({ db, bus }: ApiDeps) {
   }));
 
   r.post('/signups/:id/reject', requireSuperAdmin, asyncHandler(async (req, res) => {
-    const [row] = await db.update(users).set({ status: 'denied' }).where(pendingSignup(req.params.id)).returning();
+    const [row] = await db.update(users).set({ status: 'denied', requestedWorkspaceId: null }).where(pendingSignup(req.params.id)).returning();
     if (!row) throw new ApiError(409, 'ALREADY_ASSIGNED', 'Este cadastro já foi atendido.');
     bus.emitChange(ADMIN_SCOPE, 'users');
     res.json(withPermissions(row));
+  }));
+
+  // ---- Pedidos para entrar nesta Base: o admin dela (ou o admin geral) aprova ----
+
+  const requestedHere = (req: { workspaceId?: string }, id?: string) => and(
+    eq(users.workspaceId, UNASSIGNED_WORKSPACE), eq(users.status, 'pending'), eq(users.requestedWorkspaceId, ws(req)),
+    ...(id ? [eq(users.id, id)] : []),
+  );
+
+  r.get('/base-signups', requirePermission('canManageUsers'), asyncHandler(async (req, res) => {
+    res.json(await db.select({ id: users.id, name: users.name, email: users.email, createdAt: users.createdAt })
+      .from(users).where(requestedHere(req)).orderBy(asc(users.createdAt)));
+  }));
+
+  r.post('/base-signups/:id/approve', requirePermission('canManageUsers'), asyncHandler(async (req, res) => {
+    const { profile: p } = z.object({ profile }).parse(req.body);
+    if (PROFILES[p].role === 'admin' && !isAdmin(req.user!)) {
+      throw new ApiError(403, 'ADMIN_ONLY', 'Apenas administradores podem criar outros administradores.');
+    }
+    const [row] = await db.update(users).set({
+      workspaceId: ws(req), role: PROFILES[p].role, profile: p, permissions: null, status: 'approved',
+      requestedWorkspaceId: null, requestedWorkshopName: null,
+    }).where(requestedHere(req, req.params.id)).returning();
+    if (!row) throw new ApiError(409, 'ALREADY_ASSIGNED', 'Este pedido já foi atendido.');
+    bus.emitChange(ws(req), 'users');
+    bus.emitChange(ADMIN_SCOPE, 'users');
+    res.json(withPermissions(row));
+  }));
+
+  r.post('/base-signups/:id/reject', requirePermission('canManageUsers'), asyncHandler(async (req, res) => {
+    const [row] = await db.update(users).set({ status: 'denied', requestedWorkspaceId: null })
+      .where(requestedHere(req, req.params.id)).returning();
+    if (!row) throw new ApiError(409, 'ALREADY_ASSIGNED', 'Este pedido já foi atendido.');
+    bus.emitChange(ws(req), 'users');
+    bus.emitChange(ADMIN_SCOPE, 'users');
+    res.json({ ok: true });
   }));
 
   // ---- Solicitações de acesso (formulário público): só o admin geral analisa ----

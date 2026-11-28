@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { applyActionCode, confirmPasswordReset, verifyPasswordResetCode } from 'firebase/auth';
-import { CheckCircle2, AlertCircle, Loader2, Lock, MailCheck, ChevronRight } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Loader2, Lock, MailCheck, ChevronRight, Eye, EyeOff } from 'lucide-react';
 import { AUTH_BG } from '../components/auth/authStyles';
 import { auth, authErrorMessage } from '../lib/auth';
 
@@ -27,6 +27,7 @@ export default function AuthAction({ mode, code }: { mode: string; code: string 
   const [state, setState] = useState<State>({ step: 'loading' });
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [visible, setVisible] = useState<Record<string, boolean>>({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -121,11 +122,20 @@ export default function AuthAction({ mode, code }: { mode: string; code: string 
                   <label htmlFor={id} className="ml-1 text-[11px] font-bold text-zinc-400">{label}</label>
                   <div className="relative">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={16} aria-hidden="true" />
-                    <input id={id} type="password" autoComplete="new-password" required minLength={8} value={value} onChange={(e) => set(e.target.value)} placeholder="••••••••" className={inputClass} />
+                    <input id={id} type={visible[id] ? 'text' : 'password'} autoComplete="new-password" required minLength={8} value={value} onChange={(e) => set(e.target.value)} placeholder="••••••••" aria-invalid={id === 'confirm-password' && formError ? true : undefined} aria-describedby="password-hint" className={`${inputClass} pr-12`} />
+                    <button
+                      type="button"
+                      onClick={() => setVisible(v => ({ ...v, [id]: !v[id] }))}
+                      aria-label={visible[id] ? `Ocultar ${label.toLowerCase()}` : `Mostrar ${label.toLowerCase()}`}
+                      aria-pressed={!!visible[id]}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-zinc-400 transition-colors hover:bg-zinc-700/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
+                    >
+                      {visible[id] ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                    </button>
                   </div>
                 </div>
               ))}
-              <p className="ml-1 text-[11px] text-zinc-500">Mínimo de 8 caracteres, com letras minúsculas e números.</p>
+              <p id="password-hint" className="ml-1 text-[11px] text-zinc-400">Mínimo de 8 caracteres, com letras minúsculas e números.</p>
               {formError && (
                 <p role="alert" className="flex items-center gap-2 rounded-xl border border-red-900/40 bg-red-900/20 p-3 text-xs font-bold text-red-400">
                   <AlertCircle size={16} aria-hidden="true" /> {formError}

@@ -4,7 +4,11 @@ import { toast } from 'sonner';
 import { apiGet, apiPost, subscribeChanges } from '../lib/api';
 
 type Role = 'admin' | 'editor' | 'viewer';
-interface Signup { id: string; name: string; email: string; createdAt: string }
+interface Signup {
+  id: string; name: string; email: string; createdAt: string;
+  /** Pedido do 1º acesso: Base da empresa escolhida, ou nome da oficina externa. */
+  requestedWorkspaceId?: string | null; requestedWorkspaceName?: string | null; requestedWorkshopName?: string | null;
+}
 
 const ROLES: { id: Role; label: string }[] = [
   { id: 'editor', label: 'Operador' },
@@ -49,15 +53,20 @@ export const SignupQueue: React.FC<{ workspaces: { id: string; name: string }[];
 
   if (items.length === 0) return null;
 
+  // Já vem com o que a pessoa pediu: a Base escolhida, ou uma Base nova com o nome da oficina dela.
+  const targetOf = (s: Signup) => dest[s.id]
+    ?? (s.requestedWorkshopName ? NEW_WORKSPACE : s.requestedWorkspaceId ?? props.workspaces[0]?.id ?? NEW_WORKSPACE);
+  const nameOf = (s: Signup) => newName[s.id] ?? s.requestedWorkshopName ?? `Base de ${s.name}`;
+
   const assign = async (s: Signup) => {
-    const target = dest[s.id] ?? props.workspaces[0]?.id ?? NEW_WORKSPACE;
+    const target = targetOf(s);
     const isNew = target === NEW_WORKSPACE;
-    const name = (newName[s.id] ?? `Base de ${s.name}`).trim();
+    const name = nameOf(s).trim();
     if (!target || (isNew && !name)) return toast.error('Escolha a Base.');
     setBusy(s.id);
     try {
       await apiPost(`/signups/${s.id}/assign`, isNew
-        ? { newWorkspaceName: name, role: 'admin' }
+        ? { newWorkspaceName: name, role: 'admin', external: Boolean(s.requestedWorkshopName) }
         : { workspaceId: target, role: roles[s.id] ?? 'editor' });
       const where = isNew ? name : props.workspaces.find(w => w.id === target)?.name;
       toast.success(`${s.name} agora faz parte de ${where}.`);
@@ -97,7 +106,7 @@ export const SignupQueue: React.FC<{ workspaces: { id: string; name: string }[];
 
       <ul className="divide-y divide-amber-200/60 dark:divide-amber-900/30">
         {items.map(s => {
-          const target = dest[s.id] ?? props.workspaces[0]?.id ?? NEW_WORKSPACE;
+          const target = targetOf(s);
           const isNew = target === NEW_WORKSPACE;
           const working = busy === s.id;
           return (
@@ -105,6 +114,13 @@ export const SignupQueue: React.FC<{ workspaces: { id: string; name: string }[];
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{s.name}</p>
                 <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{s.email} · criou a conta {since(s.createdAt)}</p>
+                <p className="mt-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  {s.requestedWorkshopName
+                    ? <>Oficina externa: <strong>{s.requestedWorkshopName}</strong></>
+                    : s.requestedWorkspaceName
+                      ? <>Quer entrar em <strong>{s.requestedWorkspaceName}</strong></>
+                      : <span className="text-zinc-400">Ainda não disse onde trabalha</span>}
+                </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -124,7 +140,7 @@ export const SignupQueue: React.FC<{ workspaces: { id: string; name: string }[];
                         <label htmlFor={`name-${s.id}`} className="sr-only">Nome da nova Base</label>
                         <input
                           id={`name-${s.id}`}
-                          value={newName[s.id] ?? `Base de ${s.name}`}
+                          value={nameOf(s)}
                           onChange={e => setNewName(n => ({ ...n, [s.id]: e.target.value }))}
                           maxLength={100}
                           className={`${fieldCls} w-48`}
@@ -134,7 +150,9 @@ export const SignupQueue: React.FC<{ workspaces: { id: string; name: string }[];
                 </>
 
                 {isNew ? (
-                  <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">vira Administrador</span>
+                  <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                    {s.requestedWorkshopName ? 'oficina externa · vira dono' : 'vira Administrador'}
+                  </span>
                 ) : (
                   <>
                     <label htmlFor={`role-${s.id}`} className="sr-only">Função de {s.name}</label>

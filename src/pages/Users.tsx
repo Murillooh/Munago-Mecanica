@@ -21,6 +21,7 @@ import { useApp, UserProfile } from '../context/AppContext';
 import { apiDelete, apiGet, apiPatch, apiPost } from '../lib/api';
 import { PROFILES, PROFILE_IDS, type Profile } from '../../server/auth/profiles';
 import { HeroStat, PageHero, heroBtnPrimary } from '../components/PageHero';
+import { BaseSignupQueue } from '../components/BaseSignupQueue';
 import { toast } from 'sonner';
 
 type Role = 'admin' | 'editor' | 'viewer';
@@ -320,6 +321,9 @@ export const Users = () => {
           value={pendingTotal} hint={pendingTotal > 0 ? 'cadastros para aprovar' : 'ninguém esperando'}
         />
       </PageHero>
+
+      {/* Quem escolheu esta Base no 1º acesso */}
+      {canManageUsers && <BaseSignupQueue />}
 
       {/* Aguardando aprovação */}
       {canManageUsers && pendingTotal > 0 && (

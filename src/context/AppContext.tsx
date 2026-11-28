@@ -82,6 +82,10 @@ export interface UserProfile {
   /** Perfil de acesso (mecanico, cs, estoquista...); vazio em usuários antigos. */
   profile?: string | null;
   unitId?: string | null;
+  /** Pedido do 1º acesso (enquanto aguarda): Base da empresa escolhida... */
+  requestedWorkspaceId?: string | null;
+  /** ...ou nome da oficina externa que quer cadastrar. */
+  requestedWorkshopName?: string | null;
 }
 
 export interface Workspace {
@@ -214,6 +218,8 @@ interface ApiUser {
   workspace?: Workspace | null;
   profile?: string | null;
   unitId?: string | null;
+  requestedWorkspaceId?: string | null;
+  requestedWorkshopName?: string | null;
 }
 
 const toProfile = (u: ApiUser): UserProfile => ({
@@ -230,6 +236,8 @@ const toProfile = (u: ApiUser): UserProfile => ({
   workspace: u.workspace,
   profile: u.profile,
   unitId: u.unitId,
+  requestedWorkspaceId: u.requestedWorkspaceId,
+  requestedWorkshopName: u.requestedWorkshopName,
 });
 
 const OPEN_TAB_KEY = 'munago_open_tab';
@@ -283,6 +291,8 @@ interface AppContextType {
   canApproveOS: boolean;
   /** Base ativa é oficina externa: o mecânico faz a entrada e a entrega; o diagnóstico vai direto ao CS. */
   isExternalBase: boolean;
+  /** Admin geral sem nenhuma Base aberta: só o Painel geral e o seletor de Base. */
+  noBase: boolean;
   /** Abre a OS da moto de um aviso. */
   openMotoOS: (n: Notification) => void;
   loginEmail: (email: string, pass: string) => Promise<void>;
@@ -533,6 +543,8 @@ export const AppProvider = ({ children }: { children: any }) => {
   }, [loadSession]);
 
   const isSuperAdmin = !!profile?.isSuperAdmin;
+  // /me devolve a Base aberta; 'unassigned' = admin geral ainda não escolheu nenhuma.
+  const noBase = isSuperAdmin && (profile?.workspace?.id ?? profile?.workspaceId) === 'unassigned';
 
   const switchWorkspace = (id: string, openTab?: string) => {
     // A própria oficina não precisa de header.
@@ -609,9 +621,8 @@ export const AppProvider = ({ children }: { children: any }) => {
         unreadIdsRef.current = unread;
         setNotifications(list);
       },
-      workspaces: async () => {
-        if (isSuperAdmin) setWorkspaces(await apiGet<Workspace[]>('/workspaces'));
-      },
+      // Admin geral: todas. Demais: a própria + as liberadas (ex.: CS nas oficinas externas).
+      workspaces: async () => setWorkspaces(await apiGet<Workspace[]>('/workspaces')),
       users: async () => {
         if (canManageUsers) setAllUsers((await apiGet<ApiUser[]>('/users')).map(toProfile));
         // Admin pode ter mudado meu cargo/permissões.
@@ -619,14 +630,16 @@ export const AppProvider = ({ children }: { children: any }) => {
       },
     };
 
+    // Sem Base aberta (admin geral) não há dados de Base para carregar: só a lista de Bases.
+    const active = (name: string) => !noBase || name === 'workspaces';
     const initial = Object.entries(loaders)
-      .filter(([name]) => name !== 'users' || canManageUsers)
+      .filter(([name]) => (name !== 'users' || canManageUsers) && active(name))
       .map(([, load]) => load().catch((e) => handleApiError(e)));
     Promise.allSettled(initial).then(() => setDataLoaded(true));
     return subscribeChanges((resource) => {
-      loaders[resource]?.().catch((e) => handleApiError(e));
+      if (active(resource)) loaders[resource]?.().catch((e) => handleApiError(e));
     });
-  }, [isApproved, canManageUsers, canSeeNotifications, isSuperAdmin, loadSession]);
+  }, [isApproved, canManageUsers, canSeeNotifications, isSuperAdmin, loadSession, noBase]);
 
   const loginEmail = async (email: string, pass: string) => {
     await firebaseLogin(email, pass);
@@ -994,6 +1007,7 @@ export const AppProvider = ({ children }: { children: any }) => {
       canCheckin,
       canApproveOS,
       isExternalBase: !!profile?.workspace?.external,
+      noBase,
       openMotoOS: (n: Notification) => openMotoOSRef.current(n),
       loginEmail,
       handleLogout,

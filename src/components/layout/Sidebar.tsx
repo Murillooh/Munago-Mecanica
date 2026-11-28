@@ -66,7 +66,8 @@ export const Sidebar = ({ activeTab, setActiveTab, setInventoryLowStockFilter, i
     canCheckin,
     canManageOS,
     canManageInventory,
-    canApproveOS
+    canApproveOS,
+    noBase
   } = useApp();
 
   if (isMonitorMode) {
@@ -103,7 +104,10 @@ export const Sidebar = ({ activeTab, setActiveTab, setInventoryLowStockFilter, i
         ...(isAdmin ? [{ id: 'settings', label: 'Configurações', icon: SlidersHorizontal }] : []),
       ],
     },
-  ].filter(g => g.items.length > 0);
+  ]
+    // Admin geral sem Base aberta: só o Painel geral (o resto depende de uma Base).
+    .map(g => (noBase ? { ...g, items: g.items.filter(i => i.id === 'admin') } : g))
+    .filter(g => g.items.length > 0);
 
   const storeName = (!settings?.storeName || settings.storeName.toLowerCase().includes('loc')) ? 'LocAgora Mecânica' : settings.storeName;
   const roleLabel = isAdmin ? 'Administrador' : profile?.role === 'editor' ? 'Operador' : profile?.role === 'viewer' ? 'Visualizador' : 'Colaborador';
@@ -173,14 +177,14 @@ export const Sidebar = ({ activeTab, setActiveTab, setInventoryLowStockFilter, i
         <ChevronLeft size={15} aria-hidden="true" className={`transition-transform duration-200 ${isCollapsed ? 'rotate-180' : ''}`} />
       </button>
 
-      {/* Admin geral: escolhe qual oficina está administrando */}
-      {isSuperAdmin && !isCollapsed && workspaces.length > 0 && (
+      {/* Admin geral (todas) ou quem atende mais de uma Base (ex.: CS): escolhe em qual está */}
+      {(isSuperAdmin || workspaces.length > 1) && !isCollapsed && workspaces.length > 0 && (
         <div className="shrink-0 px-3 pt-3">
           <WorkspaceSwitcher
             workspaces={workspaces}
             activeId={activeWorkspaceId}
             myId={profile?.workspaceId}
-            fallbackName={storeName}
+            fallbackName={noBase ? 'Escolha uma Base' : storeName}
             onSwitch={switchWorkspace}
           />
         </div>

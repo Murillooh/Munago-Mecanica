@@ -1,8 +1,9 @@
 import type { RequestHandler } from 'express';
-import { eq, sql } from 'drizzle-orm';
-import { UNASSIGNED_WORKSPACE, users, workspaces, type Permissions } from '../db/schema.js';
+import { and, eq, sql } from 'drizzle-orm';
+import { UNASSIGNED_WORKSPACE, users, workspaceAccess, workspaces, type Permissions } from '../db/schema.js';
 import type { DB } from '../db/client.js';
 import { PROFILES, type Profile } from './profiles.js';
+import { ApiError } from '../middleware/errorHandler.js';
 
 export type Role = 'admin' | 'editor' | 'viewer';
 export type AuthUser = typeof users.$inferSelect & {
@@ -94,12 +95,10 @@ export function authMiddleware(opts: { db: DB; verifier: TokenVerifier; bootstra
           return { user: byEmail };
         }
 
-        // Admin geral (instalação nova): ganha a própria oficina e é admin dela.
+        // Admin geral: só o usuário, sem Base própria. Abre qualquer Base pelo seletor.
         if (emailVerified && admins.has(email)) {
-          const workspaceId = crypto.randomUUID();
-          await tx.insert(workspaces).values({ id: workspaceId, name: `Base de ${name}` });
           const [created] = await tx.insert(users).values({
-            id: claims.sub, workspaceId, email, name,
+            id: claims.sub, workspaceId: UNASSIGNED_WORKSPACE, email, name,
             role: 'admin', status: 'approved', permissions: ROLE_PERMISSIONS.admin,
           }).returning();
           return { user: created };
@@ -126,17 +125,29 @@ export function authMiddleware(opts: { db: DB; verifier: TokenVerifier; bootstra
         result.user.photoUrl = picture;
       }
       const isSuperAdmin = emailVerified && admins.has(email);
+      // Admin geral antigo (com Base própria): passa a ser só o usuário; a Base continua, sem ele.
+      if (isSuperAdmin && result.user.workspaceId !== UNASSIGNED_WORKSPACE) {
+        await opts.db.update(users).set({ workspaceId: UNASSIGNED_WORKSPACE, role: 'admin', status: 'approved' }).where(eq(users.id, result.user.id));
+        result.user = { ...result.user, workspaceId: UNASSIGNED_WORKSPACE, role: 'admin', status: 'approved' };
+      }
       req.user = { ...result.user, isSuperAdmin };
       req.workspaceId = result.user.workspaceId;
 
-      // Admin geral pode operar em outra oficina; o id precisa existir.
+      // Admin geral opera em qualquer oficina; os demais, só nas liberadas para eles (ex.: CS nas externas).
       const requested = req.headers[WORKSPACE_HEADER];
-      if (isSuperAdmin && typeof requested === 'string' && requested && requested !== req.workspaceId) {
-        const [ws] = requested === UNASSIGNED_WORKSPACE
-          ? []
-          : await opts.db.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.id, requested));
-        if (!ws) return res.status(404).json({ error: 'Oficina não encontrada.', code: 'WORKSPACE_NOT_FOUND' });
-        req.workspaceId = ws.id;
+      if (typeof requested === 'string' && requested && requested !== req.workspaceId) {
+        if (isSuperAdmin) {
+          const [ws] = requested === UNASSIGNED_WORKSPACE
+            ? []
+            : await opts.db.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.id, requested));
+          if (!ws) return res.status(404).json({ error: 'Oficina não encontrada.', code: 'WORKSPACE_NOT_FOUND' });
+          req.workspaceId = ws.id;
+        } else if (result.user.status === 'approved') {
+          // Sem liberação (ou liberação retirada), o pedido é ignorado: continua na própria Base.
+          const [granted] = await opts.db.select({ id: workspaceAccess.workspaceId }).from(workspaceAccess)
+            .where(and(eq(workspaceAccess.userId, result.user.id), eq(workspaceAccess.workspaceId, requested)));
+          if (granted) req.workspaceId = granted.id;
+        }
       }
       const [active] = await opts.db.select({ external: workspaces.external }).from(workspaces).where(eq(workspaces.id, req.workspaceId));
       req.user.externalBase = !!active?.external;
@@ -182,8 +193,9 @@ export const requireSuperAdmin: RequestHandler = (req, res, next) =>
     ? next()
     : res.status(403).json({ error: 'Apenas o administrador geral.', code: 'SUPER_ADMIN_ONLY' });
 
-/** Oficina ativa (definida pelo authMiddleware). */
+/** Oficina ativa (definida pelo authMiddleware). Sem Base aberta (admin geral), as rotas de dados pedem uma. */
 export const ws = (req: { workspaceId?: string }) => {
   if (!req.workspaceId) throw new Error('workspaceId ausente: rota montada antes do authMiddleware');
+  if (req.workspaceId === UNASSIGNED_WORKSPACE) throw new ApiError(409, 'NO_WORKSPACE', 'Escolha uma Base no seletor para continuar.');
   return req.workspaceId;
 };
