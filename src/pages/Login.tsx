@@ -322,8 +322,8 @@ const Login: React.FC = () => {
           
           <div className="relative z-10">
             <div className="flex items-center gap-3 mb-12">
-              <img src="/brand/munago-mecanica-icon.svg" alt="" width={48} height={48} className="h-12 w-12 rounded-xl shadow-xl ring-1 ring-white/20" />
-              <span className="font-bold text-3xl tracking-tighter text-white">Munago <span className="text-amber-300">Mecânica</span></span>
+              <img src="/brand/locagora-icon.png" alt="" width={48} height={48} className="h-12 w-12 rounded-xl shadow-xl ring-1 ring-white/20" />
+              <span className="font-bold text-3xl tracking-tighter text-white">LocAgora <span className="text-blue-100">Mecânica</span></span>
             </div>
             
             <AnimatePresence mode="wait" initial={false}>
@@ -381,8 +381,8 @@ const Login: React.FC = () => {
         >
           {/* Celular/tablet: o painel azul some, então a marca vem para o topo do formulário. */}
           <div className="lg:hidden mb-8 flex items-center gap-2.5">
-            <img src="/brand/munago-mecanica-icon.svg" alt="" width={36} height={36} className="h-9 w-9 rounded-lg" />
-            <span className="font-bold text-xl tracking-tight text-zinc-900 dark:text-white">Munago <span className="text-amber-500 dark:text-amber-300">Mecânica</span></span>
+            <img src="/brand/locagora-icon.png" alt="" width={36} height={36} className="h-9 w-9 rounded-lg" />
+            <span className="font-bold text-xl tracking-tight text-zinc-900 dark:text-white">LocAgora <span className="text-green-600 dark:text-green-400">Mecânica</span></span>
           </div>
           <AnimatePresence mode="wait" initial={false} custom={direction} onExitComplete={focusCurrentView}>
             {view === 'login' ? (

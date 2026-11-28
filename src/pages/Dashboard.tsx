@@ -480,7 +480,7 @@ export const Dashboard = ({
           </span>
         </>}
         title={<>Olá{profile?.name ? `, ${profile.name.trim().split(/\s+/)[0]}` : ''}</>}
-        subtitle={settings.storeName || 'Munago Mecânica'}
+        subtitle={settings.storeName || 'LocAgora Mecânica'}
         actions={<>
           <button onClick={handleExportPDF} className={heroBtn}>
             <Download size={14} aria-hidden="true" />

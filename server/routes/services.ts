@@ -51,7 +51,7 @@ export function createServicesRouter({ db, bus }: ApiDeps) {
     const repasseChanged = (patch.repasseType !== undefined && patch.repasseType !== current.repasseType)
       || (patch.repasseValue !== undefined && patch.repasseValue !== current.repasseValue);
     if (repasseChanged && !req.user!.isSuperAdmin) {
-      throw new ApiError(403, 'REPASSE_LOCKED', 'O repasse é definido pela administração da Munago.');
+      throw new ApiError(403, 'REPASSE_LOCKED', 'O repasse é definido pela administração da LocAgora.');
     }
     checkRepasse({ ...current, ...patch });
     const [row] = await db.update(services).set({ ...patch, updatedAt: sql`now()` }).where(mine(ws(req), current.id)).returning();

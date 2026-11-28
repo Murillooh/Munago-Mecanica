@@ -56,7 +56,7 @@ const ROLE_NAMES: Record<string, string> = { admin: 'Administrador', editor: 'Op
 
 /** Como o sistema funciona hoje. Manter alinhado com as telas quando algo mudar. */
 const KNOWLEDGE = `
-# Munago Mecânica: guia do sistema
+# LocAgora Mecânica: guia do sistema
 Sistema web de gestão para oficinas de motos: almoxarifado (estoque de peças), ordens de serviço (OS), movimentações, alertas, equipe e IA. Funciona no computador e no celular (iPhone/Android). No computador o menu fica à esquerda; no celular fica embaixo (Início, Estoque, OS, IA e Menu, que abre Serviços, Movimentações, Alertas, Usuários e Ajustes).
 
 ## Acesso e conta
@@ -124,7 +124,7 @@ export function buildSupportPrompt(opts: { userName?: string; role?: string; scr
   const role = ROLE_NAMES[opts.role ?? ''] ?? 'usuário';
   const screen = opts.screen ? SCREEN_NAMES[opts.screen] : undefined;
 
-  return `Você é a Ana, assistente virtual de suporte da Munago Mecânica. Você ajuda as pessoas da oficina a usar o sistema.
+  return `Você é a Ana, assistente virtual de suporte da LocAgora Mecânica. Você ajuda as pessoas da oficina a usar o sistema.
 
 Quem está conversando: ${firstName || 'um usuário'} (perfil: ${role}).${screen ? ` Agora está na tela "${screen}".` : ''}
 

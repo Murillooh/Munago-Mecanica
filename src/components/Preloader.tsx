@@ -12,7 +12,7 @@ export const Logo3D: React.FC<{ className?: string; style?: React.CSSProperties 
         <line x1="22" y1="0" x2="0" y2="104" />
         <line x1="132" y1="0" x2="110" y2="104" />
       </svg>
-      <div className="mp-icon"><img src="/brand/munago-mecanica-icon.svg" alt="" width={52} height={52} /></div>
+      <div className="mp-icon"><img src="/brand/locagora-icon.png" alt="" width={52} height={52} /></div>
     </div>
   </div>
 );
@@ -22,8 +22,8 @@ export const Preloader: React.FC<{ caption?: string }> = ({ caption = 'Carregand
   <div className="mp-root" role="status" aria-label={caption}>
     {/* Sem a entrada (mpIn): o preload do HTML já estava na tela. */}
     <div className="mp-stage" style={{ animation: 'none' }}>
-      <img className="mp-mark" src="/brand/munago-mecanica-icon.svg" alt="" width={64} height={64} />
-      <div className="mp-word">Munago <span>Mecânica</span></div>
+      <img className="mp-mark" src="/brand/locagora-icon.png" alt="" width={64} height={64} />
+      <div className="mp-word">LocAgora <span>Mecânica</span></div>
       <div className="mp-track"><span /></div>
     </div>
   </div>

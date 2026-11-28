@@ -1,18 +1,18 @@
 <div align="center">
 
-# Munago Estoque
+# LocAgora Mecânica
 
 **Gestão inteligente para oficinas mecânicas**
 
 Controle de estoque, ordens de serviço e inteligência artificial em uma única plataforma.
 
-<img width="1200" alt="Tela de login do Munago Estoque" src="docs/images/login.png" />
+<img width="1200" alt="Tela de login do LocAgora Mecânica" src="docs/images/login.png" />
 
 </div>
 
 ## Sobre
 
-O Munago Estoque é um sistema web para a operação diária de oficinas e almoxarifados de peças. Ele reúne em um só lugar o cadastro de peças, as entradas e saídas de estoque, as ordens de serviço dos veículos, a equipe com seus níveis de acesso e relatórios gerados com ajuda de IA.
+O LocAgora Mecânica é um sistema web para a operação diária de oficinas e almoxarifados de peças. Ele reúne em um só lugar o cadastro de peças, as entradas e saídas de estoque, as ordens de serviço dos veículos, a equipe com seus níveis de acesso e relatórios gerados com ajuda de IA.
 
 ## O que o sistema faz
 

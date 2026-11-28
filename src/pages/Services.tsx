@@ -138,7 +138,7 @@ export const Services = () => {
             {/* Repasse: só o admin geral edita; a oficina vê o valor travado. */}
             <fieldset className="space-y-1" disabled={!isSuperAdmin}>
               <legend className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Repasse para a empresa{!isSuperAdmin && <span className="ml-1.5 font-normal text-zinc-400">definido pela administração da Munago</span>}
+                Repasse para a empresa{!isSuperAdmin && <span className="ml-1.5 font-normal text-zinc-400">definido pela administração da LocAgora</span>}
               </legend>
               <div className="flex gap-2">
                 <div role="radiogroup" aria-label="Tipo de repasse" className="flex rounded-lg border border-zinc-200 p-0.5 dark:border-zinc-700">

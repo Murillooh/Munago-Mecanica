@@ -105,7 +105,7 @@ export const Sidebar = ({ activeTab, setActiveTab, setInventoryLowStockFilter, i
     },
   ].filter(g => g.items.length > 0);
 
-  const storeName = (!settings?.storeName || settings.storeName.toLowerCase().includes('loc')) ? 'Munago Mecânica' : settings.storeName;
+  const storeName = (!settings?.storeName || settings.storeName.toLowerCase().includes('loc')) ? 'LocAgora Mecânica' : settings.storeName;
   const roleLabel = isAdmin ? 'Administrador' : profile?.role === 'editor' ? 'Operador' : profile?.role === 'viewer' ? 'Visualizador' : 'Colaborador';
   // Iniciais do primeiro e do último nome ("Murillo Silva" → "MS"); nome único → só a primeira letra.
   const nameParts = (profile?.name || 'Usuário').trim().split(/\s+/);
@@ -152,7 +152,7 @@ export const Sidebar = ({ activeTab, setActiveTab, setInventoryLowStockFilter, i
       {/* Marca + recolher */}
       <div className={`flex h-16 shrink-0 items-center ${isCollapsed ? 'justify-center px-2' : 'pl-4 pr-2'}`}>
         <div className="flex min-w-0 items-center gap-2.5">
-          <img src="/brand/munago-mecanica-icon.svg" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-xl shadow-sm" />
+          <img src="/brand/locagora-icon.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-xl shadow-sm" />
           {!isCollapsed && (
             <div className="min-w-0 leading-tight">
               <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{storeName}</p>

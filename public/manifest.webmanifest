@@ -1,6 +1,6 @@
 {
-  "name": "Munago Mecânica",
-  "short_name": "Munago",
+  "name": "LocAgora Mecânica",
+  "short_name": "LocAgora",
   "description": "Estoque, ordens de serviço e repasses da oficina.",
   "lang": "pt-BR",
   "start_url": "/",
@@ -28,7 +28,7 @@
       "purpose": "maskable"
     },
     {
-      "src": "/brand/munago-mecanica-icon.svg",
+      "src": "/brand/locagora-icon.png",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

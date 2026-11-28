@@ -71,8 +71,8 @@ export default function AuthAction({ mode, code }: { mode: string; code: string 
       <main className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-zinc-900 shadow-2xl">
         <div className="bg-blue-600 px-8 py-6">
           <div className="flex items-center gap-3">
-            <img src="/brand/munago-mecanica-icon.svg" alt="" width={44} height={44} className="h-11 w-11 rounded-xl shadow-lg ring-1 ring-white/20" />
-            <span className="text-2xl font-bold tracking-tight text-white">Munago <span className="text-amber-300">Mecânica</span></span>
+            <img src="/brand/locagora-icon.png" alt="" width={44} height={44} className="h-11 w-11 rounded-xl shadow-lg ring-1 ring-white/20" />
+            <span className="text-2xl font-bold tracking-tight text-white">LocAgora <span className="text-blue-100">Mecânica</span></span>
           </div>
         </div>
 

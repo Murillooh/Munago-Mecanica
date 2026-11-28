@@ -98,8 +98,8 @@ export const PendingApproval: React.FC<{
 
           <div className="relative z-10">
             <div className="flex items-center gap-3 mb-12">
-              <img src="/brand/munago-mecanica-icon.svg" alt="" width={48} height={48} className="h-12 w-12 rounded-xl shadow-xl ring-1 ring-white/20" />
-              <span className="font-bold text-3xl tracking-tighter text-white">Munago <span className="text-amber-300">Mecânica</span></span>
+              <img src="/brand/locagora-icon.png" alt="" width={48} height={48} className="h-12 w-12 rounded-xl shadow-xl ring-1 ring-white/20" />
+              <span className="font-bold text-3xl tracking-tighter text-white">LocAgora <span className="text-blue-100">Mecânica</span></span>
             </div>
             <h2 className="text-5xl font-bold text-white leading-[1.1] mb-6">
               Quase lá! <br />
@@ -124,8 +124,8 @@ export const PendingApproval: React.FC<{
         {/* Lado direito: status da aprovação */}
         <div className="w-full lg:w-[460px] flex flex-col justify-center p-6 sm:p-12 lg:p-14">
           <div className="lg:hidden flex items-center gap-3 mb-8">
-            <img src="/brand/munago-mecanica-icon.svg" alt="" width={36} height={36} className="h-9 w-9 rounded-lg" />
-            <span className="font-bold text-xl tracking-tight text-white">Munago <span className="text-amber-300">Mecânica</span></span>
+            <img src="/brand/locagora-icon.png" alt="" width={36} height={36} className="h-9 w-9 rounded-lg" />
+            <span className="font-bold text-xl tracking-tight text-white">LocAgora <span className="text-green-400">Mecânica</span></span>
           </div>
 
           <motion.div {...rise(0)}><WaitingEmblem /></motion.div>

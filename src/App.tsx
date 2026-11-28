@@ -278,7 +278,7 @@ const RootScreens: React.FC<{ onPageReady: () => void }> = ({ onPageReady }) => 
       <>
       <ReadySignal onReady={onPageReady} />
       <PendingApproval
-        storeName={settings?.storeName || 'Munago Mecânica'}
+        storeName={settings?.storeName || 'LocAgora Mecânica'}
         email={profile?.email}
         onRefresh={refreshProfile}
         onLogout={handleLogout}

@@ -126,7 +126,7 @@ const AnaAvatar: React.FC<{ size?: 'sm' | 'md' }> = ({ size = 'sm' }) => (
 export const SupportChat: React.FC = () => {
   const { profile, activeTab, isMonitorMode } = useApp();
   const firstName = (profile?.name ?? '').trim().split(/\s+/)[0];
-  const greeting = `Oi${firstName ? `, ${firstName}` : ''}! Eu sou a Ana, assistente virtual da Munago. Pode me perguntar qualquer coisa sobre como usar o sistema, que eu te explico passo a passo.`;
+  const greeting = `Oi${firstName ? `, ${firstName}` : ''}! Eu sou a Ana, assistente virtual da LocAgora. Pode me perguntar qualquer coisa sobre como usar o sistema, que eu te explico passo a passo.`;
 
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');

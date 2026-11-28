@@ -27,7 +27,7 @@ import { useGoogleAuth } from '../hooks/useGoogleAuth';
 interface DriveStatus { configured: boolean; connected: boolean; email: string | null }
 
 const ACCENT_COLORS = [
-  { name: 'Azul Munago (padrão)', hex: '#3b82f6' },
+  { name: 'Azul LocAgora (padrão)', hex: '#3b82f6' },
   { name: 'Azul real', hex: '#2563eb' },
   { name: 'Índigo', hex: '#4f46e5' },
   { name: 'Violeta', hex: '#9333ea' },
@@ -376,7 +376,7 @@ export const SettingsView = () => {
         </Section>
 
         {/* Financeiro */}
-        <Section id="sec-finance" icon={Percent} title="Recebimentos" description="Para onde vai a parte da mecânica nas cobranças. Carteira e repasse são definidos pela administração da Munago.">
+        <Section id="sec-finance" icon={Percent} title="Recebimentos" description="Para onde vai a parte da mecânica nas cobranças. Carteira e repasse são definidos pela administração da LocAgora.">
           <div className="px-4 py-3 space-y-1">
             <label htmlFor="asaas-wallet" className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Carteira Asaas da mecânica</label>
             <input
@@ -394,7 +394,7 @@ export const SettingsView = () => {
             <p id="asaas-wallet-hint" className="text-xs text-zinc-500 dark:text-zinc-400">
               {isSuperAdmin
                 ? 'Identificador da carteira (walletId) da conta Asaas no CNPJ da mecânica. Nas cobranças, a parte da Base cai direto nela.'
-                : 'Por segurança, só a administração da Munago altera a carteira. Para trocar, fale com o suporte.'}
+                : 'Por segurança, só a administração da LocAgora altera a carteira. Para trocar, fale com o suporte.'}
             </p>
           </div>
           {isSuperAdmin && (

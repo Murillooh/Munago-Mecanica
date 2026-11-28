@@ -7,7 +7,7 @@ describe('chat de suporte (Ana)', () => {
     expect(p).toContain('Murillo (perfil: Operador)');
     expect(p).toContain('Agora está na tela "Ordens de serviço"');
     expect(p).toContain('Nunca invente botões');
-    expect(p).toContain('Munago Mecânica: guia do sistema');
+    expect(p).toContain('LocAgora Mecânica: guia do sistema');
   });
 
   it('sem nome/tela não quebra', () => {

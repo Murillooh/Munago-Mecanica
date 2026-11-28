@@ -399,7 +399,7 @@ export const AppProvider = ({ children }: { children: any }) => {
   const [dataLoaded, setDataLoaded] = useState(false);
 
   const [settings, setSettings] = useState<SystemSettings>(() => ({
-    storeName: 'Munago Mecânica',
+    storeName: 'LocAgora Mecânica',
     allowNegativeStock: false,
     accentColor: getStoredAccentColor(),
     autoBackupEnabled: false,

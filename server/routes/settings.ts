@@ -9,7 +9,7 @@ import logger from '../utils/logger.js';
 import type { ApiDeps } from './deps.js';
 
 export const DEFAULT_SETTINGS = {
-  storeName: 'Munago Mecânica',
+  storeName: 'LocAgora Mecânica',
   allowNegativeStock: false,
   accentColor: '#2563eb',
   autoBackupEnabled: false,
@@ -84,7 +84,7 @@ export function createSettingsRouter({ db, bus }: ApiDeps) {
     // A tela manda o formulário inteiro: só recusa se o valor realmente mudou.
     const changed = SUPER_ADMIN_FIELDS.filter((k) => k in patch && (patch[k] ?? '') !== (current[k] ?? ''));
     if (changed.length && !req.user!.isSuperAdmin) {
-      throw new ApiError(403, 'SUPER_ADMIN_ONLY', 'Carteira e repasse mínimo só podem ser alterados pela administração da Munago.');
+      throw new ApiError(403, 'SUPER_ADMIN_ONLY', 'Carteira e repasse mínimo só podem ser alterados pela administração da LocAgora.');
     }
     if (changed.includes('asaasWalletId')) {
       logger.warn({ workspaceId: ws(req), by: req.user!.id }, 'Carteira Asaas da oficina alterada');

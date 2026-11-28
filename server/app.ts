@@ -446,7 +446,7 @@ export function createApp() {
     });
     res.status(ok ? 200 : 400).send(`<!DOCTYPE html>
 <html lang="pt-BR">
-  <head><meta charset="UTF-8"><title>Autenticação Munago Estoque</title></head>
+  <head><meta charset="UTF-8"><title>Autenticação LocAgora Mecânica</title></head>
   <body>
     <p style="font-family: sans-serif; text-align: center; margin-top: 50px;">${ok ? 'Conta Google conectada! Fechando janela...' : 'Não foi possível conectar a conta Google. Feche esta janela e tente novamente.'}</p>
     <script nonce="${nonce}">

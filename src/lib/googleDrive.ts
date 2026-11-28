@@ -8,7 +8,7 @@ export const createBackupFile = async (accessToken: string, fileName: string, co
   const metadata = {
     name: fileName,
     mimeType: 'application/json',
-    description: 'Backup do Sistema Munago Mecânica',
+    description: 'Backup do Sistema LocAgora Mecânica',
   };
 
   const form = new FormData();

@@ -80,12 +80,22 @@ const newDoc = () => new jsPDF({ orientation: 'landscape', unit: 'mm', format: '
 const pageW = (doc: jsPDF) => doc.internal.pageSize.getWidth();
 const pageH = (doc: jsPDF) => doc.internal.pageSize.getHeight();
 
-/** Logo em texto (caixa branca), igual em todos os relatórios. */
+// Logo LocAgora (1958×558). Carrega junto com o módulo; o relatório só é gerado depois, por clique.
+const LOGO_RATIO = 1958 / 558;
+const logoImg = typeof Image !== 'undefined' ? Object.assign(new Image(), { src: '/brand/locagora-logo.png' }) : null;
+
+/** Logo da LocAgora numa caixa branca, igual em todos os relatórios (texto se a imagem não carregou). */
 const drawLogo = (doc: jsPDF, x: number, y: number, w: number, h: number) => {
   doc.setFillColor(255, 255, 255);
   doc.roundedRect(x, y, w, h, 2, 2, 'F');
-  setText(doc, 13, 'bold', C.navy);
-  doc.text('Munago', x + w / 2, y + h / 2 + 0.6, { align: 'center' });
+  if (logoImg?.complete && logoImg.naturalWidth) {
+    const lw = w - 6;
+    const lh = lw / LOGO_RATIO;
+    doc.addImage(logoImg, 'PNG', x + 3, y + (h - lh) / 2, lw, lh);
+    return;
+  }
+  setText(doc, 12, 'bold', C.navy);
+  doc.text('LocAgora', x + w / 2, y + h / 2 + 0.6, { align: 'center' });
   setText(doc, 5.5, 'bold', C.brand);
   doc.text('M E C Â N I C A', x + w / 2, y + h / 2 + 5, { align: 'center' });
 };
@@ -93,7 +103,7 @@ const drawLogo = (doc: jsPDF, x: number, y: number, w: number, h: number) => {
 /** Cabeçalho da primeira página: faixa azul-marinho com logo, título e caixa de emissão. Devolve o Y do conteúdo. */
 const drawHeader = (doc: jsPDF, store: StoreInfo, title: string, filterLabel?: string) => {
   const W = pageW(doc);
-  const name = store.storeName || 'Munago Mecânica';
+  const name = store.storeName || 'LocAgora Mecânica';
   const bandH = 30;
 
   doc.setFillColor(...C.navy);
@@ -145,7 +155,7 @@ const drawCompactHeader = (doc: jsPDF, store: StoreInfo, title: string) => {
   doc.setFillColor(...C.brand);
   doc.rect(0, 11, W, 0.9, 'F');
   setText(doc, 8.5, 'bold', [255, 255, 255]);
-  doc.text(store.storeName || 'Munago Mecânica', M, 7.2);
+  doc.text(store.storeName || 'LocAgora Mecânica', M, 7.2);
   setText(doc, 8, 'normal', C.navyMuted);
   doc.text(title, W - M, 7.2, { align: 'right' });
 };
@@ -161,7 +171,7 @@ const finalize = (doc: jsPDF, store: StoreInfo, label: string, filePrefix: strin
     doc.setLineWidth(0.25);
     doc.line(M, H - 10, W - M, H - 10);
     setText(doc, 7, 'normal', C.muted);
-    doc.text(`${store.storeName || 'Munago Mecânica'}   |   ${label}   |   Documento gerado pelo sistema`, M, H - 6);
+    doc.text(`${store.storeName || 'LocAgora Mecânica'}   |   ${label}   |   Documento gerado pelo sistema`, M, H - 6);
     setText(doc, 7, 'bold', C.text);
     doc.text(`Página ${i} de ${total}`, W - M, H - 6, { align: 'right' });
   }
@@ -446,7 +456,7 @@ export interface ExportInventoryPdfOptions {
 }
 
 export const exportInventoryToPDF = ({ storeName, store: storeInfo, products, filterLabel }: ExportInventoryPdfOptions) => {
-  const store: StoreInfo = { ...storeInfo, storeName: storeInfo?.storeName || storeName || 'Munago Mecânica' };
+  const store: StoreInfo = { ...storeInfo, storeName: storeInfo?.storeName || storeName || 'LocAgora Mecânica' };
   const title = 'Relatório de estoque';
   const doc = newDoc();
   const W = pageW(doc);
@@ -479,7 +489,7 @@ export interface ExportTransactionsPdfOptions {
 }
 
 export const exportTransactionsToPDF = ({ storeName, store: storeInfo, transactions, filterLabel }: ExportTransactionsPdfOptions) => {
-  const store: StoreInfo = { ...storeInfo, storeName: storeInfo?.storeName || storeName || 'Munago Mecânica' };
+  const store: StoreInfo = { ...storeInfo, storeName: storeInfo?.storeName || storeName || 'LocAgora Mecânica' };
   const title = 'Relatório de movimentações';
   const doc = newDoc();
   const W = pageW(doc);
