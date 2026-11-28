@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import type { Product } from '../../context/AppContext';
-import { ArrowLeft, KeyRound, Camera, Check, ChevronLeft, ChevronRight, Expand, FileText, Loader2, Mail, MessageCircle, Minus, Package, Paperclip, Play, Plus, Search, Send, ShieldCheck, Square, Wrench, X, XCircle } from 'lucide-react';
+import { ArrowLeft, KeyRound, Camera, Check, Clock, ChevronLeft, ChevronRight, Expand, FileText, Loader2, Mail, MessageCircle, Minus, Package, Paperclip, Play, Plus, Search, Send, ShieldCheck, Square, Wrench, X, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useApp } from '../../context/AppContext';
 import { apiPost } from '../../lib/api';
 import { compressImage } from '../../lib/compressImage';
-import { MAX_ESTIMATE_MINUTES, MOTO_ACTIONS, MOTO_STEPS, motoStatusLabel, motoStep, formatDuration, timeStage, type MotoAction, type MotoEvent, type MotoItem, type MotoStatus } from '../../../server/services/motoFlow';
+import { MOTO_ACTIONS, MOTO_STEPS, motoStatusLabel, motoStep, formatDuration, timeStage, type MotoAction, type MotoEvent, type MotoItem, type MotoStatus } from '../../../server/services/motoFlow';
 
 export interface MotoOS {
   id: string; plate: string; model: string; km: number; notes: string | null;
@@ -259,10 +259,25 @@ export const MotoOSDetail: React.FC<{ os: MotoOS; onClose: () => void; onChanged
   const [busy, setBusy] = useState<MotoAction | null>(null);
   const [zoom, setZoom] = useState<{ set: 'arrival' | 'final'; i: number } | null>(null);
   const [finalPhotos, setFinalPhotos] = useState<string[]>([]);
-  const [estimate, setEstimate] = useState(60);
   const [shooting, setShooting] = useState(false);
   const [note, setNote] = useState('');
   const [items, setItems] = useState<MotoItem[]>([{ code: '', description: '', quantity: 1, purpose: '' }]);
+  // Prazo automático: o servidor calcula com base nas OS já finalizadas (prévia enquanto o mecânico digita).
+  const [estimate, setEstimate] = useState<{ minutes: number; known: number; total: number } | null>(null);
+  const estimateKey = os.status === 'recebida' && canManageOS
+    ? JSON.stringify(items.filter(i => i.description.trim()).map(i => [i.code, i.description.trim()]))
+    : '';
+  useEffect(() => {
+    setEstimate(null);
+    const list = estimateKey ? (JSON.parse(estimateKey) as [string, string][]) : [];
+    if (!list.length) return;
+    const t = setTimeout(() => {
+      apiPost<{ minutes: number; known: number; total: number }>('/moto-checkins/estimate', {
+        items: list.map(([code, description]) => ({ code, description, quantity: 1 })),
+      }).then(setEstimate).catch(() => {});
+    }, 400);
+    return () => clearTimeout(t);
+  }, [estimateKey]);
   const [available, setAvailable] = useState<boolean[]>(() => os.items.map(i => i.available ?? false));
   useEffect(() => { setAvailable(os.items.map(i => i.available ?? false)); setNote(''); }, [os.id, os.status, os.items]);
 
@@ -308,22 +323,21 @@ export const MotoOSDetail: React.FC<{ os: MotoOS; onClose: () => void; onChanged
           </div>
         ))}
         <button type="button" onClick={() => setItems([...items, { code: '', description: '', quantity: 1, purpose: '' }])} className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline cursor-pointer dark:text-blue-400"><Plus size={14} /> Adicionar item</button>
-        <div>
-          <p className="mb-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-400">Tempo estimado do serviço (prazo, até 1 h 30 min)</p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[30, 45, 60, 75, 90].map(m => (
-              <button key={m} type="button" aria-pressed={estimate === m} onClick={() => setEstimate(m)}
-                className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${estimate === m ? 'border-blue-600 bg-blue-600 text-white' : 'border-zinc-200 text-zinc-600 hover:border-blue-400 dark:border-zinc-700 dark:text-zinc-300'}`}>
-                {formatDuration(m * 60_000)}
-              </button>
-            ))}
-            <label className="flex items-center gap-1.5 text-xs text-zinc-500">ou
-              <input type="number" min={5} max={MAX_ESTIMATE_MINUTES} step={5} value={estimate} onChange={e => setEstimate(Math.min(MAX_ESTIMATE_MINUTES, Math.max(5, Number(e.target.value) || 5)))} className={`${fieldClass} w-20 py-1.5 tabular-nums`} aria-label="Minutos estimados" /> min
-            </label>
-          </div>
-        </div>
-        {noteField('Observação para o estoque (opcional)')}
-        <button type="button" disabled={!valid.length || busy !== null} onClick={() => run('diagnose', { items: valid, estimatedMinutes: estimate })} className={`${btn} w-full bg-blue-600 text-white hover:bg-blue-700`}>
+        {valid.length > 0 && (
+          <p className="flex items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800/50 dark:text-zinc-300" aria-live="polite">
+            <Clock size={14} className="shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+            {estimate ? (
+              <span>
+                Prazo calculado: <strong className="text-zinc-900 dark:text-white">{formatDuration(estimate.minutes * 60_000)}</strong>
+                <span className="text-zinc-500"> · {estimate.known === estimate.total
+                  ? 'com base nas OS já finalizadas'
+                  : estimate.known === 0 ? 'serviço novo: o sistema aprende quando esta OS terminar' : `${estimate.known} de ${estimate.total} serviços já conhecidos`}</span>
+              </span>
+            ) : <span>Calculando prazo…</span>}
+          </p>
+        )}
+        {noteField(isExternalBase ? 'Observação para o CS (opcional)' : 'Observação para o estoque (opcional)')}
+        <button type="button" disabled={!valid.length || busy !== null} onClick={() => run('diagnose', { items: valid })} className={`${btn} w-full bg-blue-600 text-white hover:bg-blue-700`}>
           {busy === 'diagnose' && <Loader2 size={15} className="animate-spin" />} {isExternalBase ? 'Enviar para o CS' : 'Enviar para o estoque'}
         </button>
       </div>

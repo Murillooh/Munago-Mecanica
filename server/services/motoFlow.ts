@@ -51,6 +51,44 @@ export interface MotoItem {
 /** Prazo máximo que o mecânico pode dar a um serviço. */
 export const MAX_ESTIMATE_MINUTES = 90;
 
+/** Prazo de um serviço que o sistema ainda não viu terminar. */
+export const DEFAULT_ITEM_MINUTES = 30;
+
+/** Mesmo serviço escrito de jeitos diferentes vira a mesma chave: código da peça, senão a descrição sem acento/caixa. */
+export const serviceKey = (it: Pick<MotoItem, 'code' | 'description'>) =>
+  (it.code?.trim() || it.description).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+export interface FinishedMotoOS { items: Pick<MotoItem, 'code' | 'description'>[]; startedAt: Date; finishedAt: Date }
+
+/**
+ * Prazo automático aprendido com as OS finalizadas: o tempo real de cada OS é dividido entre os itens dela,
+ * e o prazo de uma OS nova é a soma das médias dos seus serviços (serviço novo = DEFAULT_ITEM_MINUTES).
+ * Arredonda para 5 min, entre 5 min e MAX_ESTIMATE_MINUTES. `known`: quantos serviços já tinham histórico.
+ */
+export function estimateMinutes(items: Pick<MotoItem, 'code' | 'description'>[], history: FinishedMotoOS[]) {
+  const stats = new Map<string, { sum: number; n: number }>();
+  for (const h of history) {
+    const total = (h.finishedAt.getTime() - h.startedAt.getTime()) / 60_000;
+    // Ignora OS sem itens e tempos absurdos (esqueceram de finalizar).
+    if (!h.items.length || !(total > 0) || total > 8 * 60) continue;
+    const per = total / h.items.length;
+    for (const it of h.items) {
+      const s = stats.get(serviceKey(it)) ?? { sum: 0, n: 0 };
+      s.sum += per; s.n += 1;
+      stats.set(serviceKey(it), s);
+    }
+  }
+  const keys = [...new Set(items.map(serviceKey).filter(Boolean))];
+  let minutes = 0;
+  let known = 0;
+  for (const k of keys) {
+    const s = stats.get(k);
+    if (s) { minutes += s.sum / s.n; known += 1; } else minutes += DEFAULT_ITEM_MINUTES;
+  }
+  const rounded = Math.min(MAX_ESTIMATE_MINUTES, Math.max(5, Math.round(minutes / 5) * 5));
+  return { minutes: rounded, known, total: keys.length };
+}
+
 export type MotoAction = 'diagnose' | 'stock_ok' | 'stock_missing' | 'request_auth' | 'authorize' | 'reject' | 'start' | 'finish' | 'deliver';
 
 /** Registro da linha do tempo: tudo que aconteceu com a moto, em ordem. */

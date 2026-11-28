@@ -90,10 +90,10 @@ describe('API v1', () => {
       await act('viewer', { action: 'diagnose', items: [{ description: 'x', quantity: 1 }] }).expect(403);
       await act('editor', { action: 'diagnose' }).expect(400);
       const items = [{ code: 'DK-FRE-001', description: 'Pastilha de freio', quantity: 1, purpose: 'Freio gasto' }, { description: 'Óleo 4T', quantity: 1 }];
-      await act('editor', { action: 'diagnose', items }).expect(400);
       await act('editor', { action: 'diagnose', items, estimatedMinutes: 120 }).expect(400);
-      const diag = (await act('editor', { action: 'diagnose', items, estimatedMinutes: 90 }).expect(200)).body;
-      expect(diag).toMatchObject({ status: 'aguardando_estoque', estimatedMinutes: 90 });
+      // Prazo automático: 2 serviços ainda sem histórico = 2 × 30 min.
+      const diag = (await act('editor', { action: 'diagnose', items }).expect(200)).body;
+      expect(diag).toMatchObject({ status: 'aguardando_estoque', estimatedMinutes: 60 });
       await act('editor', { action: 'stock_ok' }).expect(403);
       const missing = (await act('admin', { action: 'stock_missing', available: [true, false], note: 'Sem óleo' }).expect(200)).body;
       expect(missing).toMatchObject({ status: 'aguardando_peca', items: [{ available: true }, { available: false }] });

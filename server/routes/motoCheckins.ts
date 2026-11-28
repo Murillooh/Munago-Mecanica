@@ -1,9 +1,9 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { and, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, inArray, isNotNull, sql } from 'drizzle-orm';
 import { motoCheckins, notifications } from '../db/schema.js';
 import { effectivePermissions, requirePermission, ws } from '../auth/middleware.js';
-import { MAX_ESTIMATE_MINUTES, MOTO_ACTIONS, MOTO_NOTIFY, type MotoAction, type MotoEvent, type MotoStatus } from '../services/motoFlow.js';
+import { MAX_ESTIMATE_MINUTES, MOTO_ACTIONS, MOTO_NOTIFY, estimateMinutes, type FinishedMotoOS, type MotoAction, type MotoEvent, type MotoStatus } from '../services/motoFlow.js';
 import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 import { newId, type ApiDeps } from './deps.js';
 
@@ -67,6 +67,18 @@ export function createMotoCheckinsRouter({ db, bus }: ApiDeps) {
   // Cada Base só enxerga as próprias motos.
   const visible = (req: Request) => eq(motoCheckins.workspaceId, ws(req));
 
+  /** Memória do prazo: tempos reais das últimas OS finalizadas (de todas as Bases: aprende mais rápido). */
+  const finishedHistory = async () => (await db.select({ items: motoCheckins.items, startedAt: motoCheckins.startedAt, finishedAt: motoCheckins.finishedAt })
+    .from(motoCheckins)
+    .where(and(isNotNull(motoCheckins.startedAt), isNotNull(motoCheckins.finishedAt)))
+    .orderBy(desc(motoCheckins.finishedAt)).limit(500)) as FinishedMotoOS[];
+
+  /** Prévia do prazo enquanto o mecânico lança os itens. */
+  r.post('/moto-checkins/estimate', requirePermission('canManageOS'), asyncHandler(async (req, res) => {
+    const { items } = z.object({ items: z.array(item).min(1).max(50) }).parse(req.body);
+    res.json(estimateMinutes(items, await finishedHistory()));
+  }));
+
   // Lista sem as fotos (pesadas); a foto vem no GET do item.
   r.get('/moto-checkins', requirePermission(), asyncHandler(async (req, res) => {
     res.json(await db.select(listColumns).from(motoCheckins)
@@ -103,10 +115,12 @@ export function createMotoCheckinsRouter({ db, bus }: ApiDeps) {
     if (!step.from.includes(current.status)) throw new ApiError(409, 'WRONG_STEP', 'A OS não está nesta etapa (talvez alguém já fez). Atualize a tela.');
 
     let items = current.items;
+    let estimated = input.estimatedMinutes;
     if (input.action === 'diagnose') {
       if (!input.items) throw new ApiError(400, 'ITEMS_REQUIRED', 'Informe o que precisa ser feito na moto.');
-      if (!input.estimatedMinutes) throw new ApiError(400, 'ESTIMATE_REQUIRED', 'Informe o tempo estimado do serviço.');
       items = input.items;
+      // Prazo automático, aprendido com as OS já finalizadas.
+      estimated ??= estimateMinutes(items, await finishedHistory()).minutes;
     }
     if (input.action === 'stock_ok' || input.action === 'stock_missing') {
       if (input.available && input.available.length !== items.length) throw new ApiError(400, 'VALIDATION', 'Confira todos os itens.');
@@ -126,7 +140,7 @@ export function createMotoCheckinsRouter({ db, bus }: ApiDeps) {
       items,
       events: sql`${motoCheckins.events} || ${JSON.stringify([event])}::jsonb`,
       updatedAt: now,
-      ...(input.action === 'diagnose' ? { estimatedMinutes: input.estimatedMinutes } : {}),
+      ...(input.action === 'diagnose' ? { estimatedMinutes: estimated } : {}),
       ...(input.action === 'authorize' ? { photos: sql`${motoCheckins.photos} || ${JSON.stringify({ authProof: input.proof })}::jsonb` } : {}),
       ...(input.action === 'start' ? { startedAt: now } : {}),
       ...(input.action === 'finish' ? { finishedAt: now, photos: sql`${motoCheckins.photos} || ${JSON.stringify({ final: input.photos })}::jsonb` } : {}),
