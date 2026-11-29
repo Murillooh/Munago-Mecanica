@@ -1,6 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import { authMiddleware, requirePermission, type TokenVerifier } from './auth/middleware.js';
-import { sseHandler, sseTokenFromQuery } from './realtime/sse.js';
+import { sseHandler } from './realtime/sse.js';
 import type { ApiDeps } from './routes/deps.js';
 import { createSettingsRouter } from './routes/settings.js';
 import { createProductsRouter } from './routes/products.js';
@@ -37,7 +37,6 @@ export function createApiRouter(opts: ApiOptions): Router {
   api.use(pub);
   api.use(createAsaasWebhookRouter(deps, opts.asaasWebhookToken));
 
-  api.use(sseTokenFromQuery);
   api.use(authMiddleware({ db: opts.db, verifier: opts.verifier, bootstrapAdmins: opts.bootstrapAdmins }));
   api.get('/events', requirePermission(), sseHandler(opts.bus));
   opts.extra?.(api);

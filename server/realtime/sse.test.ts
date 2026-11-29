@@ -17,7 +17,7 @@ describe('GET /events (SSE)', () => {
   it('recebe token pela query e entrega mudanças', async () => {
     const { h, base } = await listen();
     const ctrl = new AbortController();
-    const res = await fetch(`${base}/events?token=${encodeURIComponent(TOKENS.viewer)}`, { signal: ctrl.signal });
+    const res = await fetch(`${base}/events`, { headers: { Authorization: `Bearer ${TOKENS.viewer}` }, signal: ctrl.signal });
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/event-stream');
 
@@ -36,7 +36,7 @@ describe('GET /events (SSE)', () => {
   it('junta avisos repetidos do mesmo recurso (rota + trigger)', async () => {
     const { h, base } = await listen();
     const ctrl = new AbortController();
-    const res = await fetch(`${base}/events?token=${encodeURIComponent(TOKENS.viewer)}`, { signal: ctrl.signal });
+    const res = await fetch(`${base}/events`, { headers: { Authorization: `Bearer ${TOKENS.viewer}` }, signal: ctrl.signal });
     const reader = res.body!.getReader();
     await reader.read(); // ': connected'
     h.bus.emitChange('default', 'products');
@@ -55,7 +55,7 @@ describe('GET /events (SSE)', () => {
   it('só entrega avisos da oficina do usuário; admin geral recebe todos', async () => {
     const { h, base } = await listen();
     const open = async (who: keyof typeof TOKENS, ctrl: AbortController) => {
-      const reader = (await fetch(`${base}/events?token=${encodeURIComponent(TOKENS[who])}`, { signal: ctrl.signal })).body!.getReader();
+      const reader = (await fetch(`${base}/events`, { headers: { Authorization: `Bearer ${TOKENS[who]}` }, signal: ctrl.signal })).body!.getReader();
       await reader.read(); // ': connected'
       return reader;
     };
@@ -86,18 +86,19 @@ describe('GET /events (SSE)', () => {
   it('sem token → 401; pendente → 403', async () => {
     const { base } = await listen();
     expect((await fetch(`${base}/events`)).status).toBe(401);
-    expect((await fetch(`${base}/events?token=${encodeURIComponent(TOKENS.pending)}`)).status).toBe(403);
+    expect((await fetch(`${base}/events`, { headers: { Authorization: `Bearer ${TOKENS.pending}` } })).status).toBe(403);
   });
 
-  it('token na query só vale para /events', async () => {
+  it('token na query não vale (nem em /events): só no header', async () => {
     const { base } = await listen();
     expect((await fetch(`${base}/products?token=${encodeURIComponent(TOKENS.viewer)}`)).status).toBe(401);
+    expect((await fetch(`${base}/events?token=${encodeURIComponent(TOKENS.viewer)}`)).status).toBe(401);
   });
 
   it('remove o listener quando o cliente desconecta', async () => {
     const { h, base } = await listen();
     const ctrl = new AbortController();
-    const res = await fetch(`${base}/events?token=${encodeURIComponent(TOKENS.viewer)}`, { signal: ctrl.signal });
+    const res = await fetch(`${base}/events`, { headers: { Authorization: `Bearer ${TOKENS.viewer}` }, signal: ctrl.signal });
     await res.body!.getReader().read();
     const before = h.bus.listenerCount('change');
     ctrl.abort();

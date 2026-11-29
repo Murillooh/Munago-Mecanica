@@ -1,17 +1,6 @@
 import type { RequestHandler } from 'express';
 import type { ChangeBus, Resource } from './events.js';
 
-/**
- * EventSource não envia header Authorization: só em /events o token vem por query.
- * Copia para o header antes do authMiddleware.
- */
-export const sseTokenFromQuery: RequestHandler = (req, _res, next) => {
-  if (req.path === '/events' && typeof req.query.token === 'string' && !req.headers.authorization) {
-    req.headers.authorization = `Bearer ${req.query.token}`;
-  }
-  next();
-};
-
 const COALESCE_MS = 150;
 
 export function sseHandler(bus: ChangeBus): RequestHandler {
