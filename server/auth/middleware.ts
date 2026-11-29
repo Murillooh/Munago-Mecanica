@@ -173,7 +173,8 @@ export function requirePermission(perm?: keyof Permissions): RequestHandler {
   return (req, res, next) => {
     const u = req.user;
     if (!u) return res.status(401).json({ error: 'Autenticação necessária.', code: 'UNAUTHENTICATED' });
-    if (u.role !== 'admin' && !u.isSuperAdmin && u.status !== 'approved') {
+    // Admin pendente passa (contas antigas), mas negado nunca: senão o "Negar acesso" não tirava o admin.
+    if (!u.isSuperAdmin && (u.status === 'denied' || (u.role !== 'admin' && u.status !== 'approved'))) {
       return res.status(403).json({ error: 'Seu acesso ainda não foi aprovado.', code: 'NOT_APPROVED' });
     }
     if (perm && !effectivePermissions(u)[perm]) {
@@ -184,7 +185,7 @@ export function requirePermission(perm?: keyof Permissions): RequestHandler {
 }
 
 export const requireAdmin: RequestHandler = (req, res, next) =>
-  req.user?.role === 'admin' || req.user?.isSuperAdmin
+  req.user?.isSuperAdmin || (req.user?.role === 'admin' && req.user.status !== 'denied')
     ? next()
     : res.status(403).json({ error: 'Apenas administradores.', code: 'ADMIN_ONLY' });
 

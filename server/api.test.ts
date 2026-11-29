@@ -637,6 +637,21 @@ describe('API v1', () => {
       await h.as('editor').patch('/users/viewer', { role: 'editor' }).expect(200);
     });
 
+    it('gerente de usuários não-admin não aumenta as próprias permissões', async () => {
+      const perms = { canManageInventory: true, canManageOS: true, canManageUsers: true, canViewReports: true, canPerformTransactions: true };
+      await h.db.update(users).set({ permissions: perms }).where(eq(users.id, 'editor'));
+      await h.as('editor').patch('/users/editor', { permissions: { ...perms, canApproveOS: true } }).expect(403);
+      await h.as('editor').patch('/users/editor', { profile: 'estoquista' }).expect(403);
+      await h.as('editor').patch('/users/editor', { name: 'Novo nome' }).expect(200);
+    });
+
+    it('admin negado por outro admin perde o acesso', async () => {
+      await h.db.update(users).set({ role: 'admin' }).where(eq(users.id, 'editor'));
+      await h.as('admin').patch('/users/editor', { status: 'denied' }).expect(200);
+      await h.as('editor').get('/products').expect(403);
+      await h.as('editor').patch('/settings', { storeName: 'X' }).expect(403);
+    });
+
     it('mudar cargo aplica permissões padrão; aprovar/negar', async () => {
       const r = await h.as('admin').patch('/users/viewer', { role: 'editor' }).expect(200);
       expect(r.body.permissions.canManageInventory).toBe(true);

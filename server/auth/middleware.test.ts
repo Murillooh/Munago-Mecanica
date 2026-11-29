@@ -145,6 +145,7 @@ describe('requirePermission / requireAdmin', () => {
       { id: 'e', workspaceId: 'default', email: 'e@x.com', name: 'E', role: 'editor', status: 'approved' },
       { id: 'p', workspaceId: 'default', email: 'p@x.com', name: 'P', role: 'editor', status: 'pending' },
       { id: 'a', workspaceId: 'default', email: 'a@x.com', name: 'A', role: 'admin', status: 'pending' },
+      { id: 'd', workspaceId: 'default', email: 'd@x.com', name: 'D', role: 'admin', status: 'denied' },
       { id: 'c', workspaceId: 'default', email: 'c@x.com', name: 'C', role: 'viewer', status: 'approved',
         permissions: { ...ROLE_PERMISSIONS.viewer, canManageInventory: true } },
     ]);
@@ -168,6 +169,12 @@ describe('requirePermission / requireAdmin', () => {
   it('admin passa mesmo pendente', async () => {
     await request(app).get('/inv').set(auth('a|a@x.com')).expect(200);
     await request(app).get('/admin').set(auth('a|a@x.com')).expect(200);
+  });
+
+  it('admin negado é barrado em tudo', async () => {
+    await request(app).get('/read').set(auth('d|d@x.com')).expect(403);
+    await request(app).get('/inv').set(auth('d|d@x.com')).expect(403);
+    await request(app).get('/admin').set(auth('d|d@x.com')).expect(403);
   });
 
   it('permissão customizada sobrepõe preset do cargo', async () => {

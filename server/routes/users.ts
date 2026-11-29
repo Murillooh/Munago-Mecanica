@@ -153,6 +153,10 @@ export function createUsersRouter({ db, bus }: ApiDeps) {
     if (target.id === actor.id && ((patch.role && patch.role !== target.role) || (patch.status && patch.status !== 'approved'))) {
       throw new ApiError(400, 'SELF_LOCKOUT', 'Você não pode alterar o próprio cargo ou status.');
     }
+    // Quem gerencia usuários sem ser admin não aumenta as próprias permissões (admin já tem todas).
+    if (target.id === actor.id && !isAdmin(actor) && (patch.permissions || (patch.profile && patch.profile !== target.profile))) {
+      throw new ApiError(403, 'SELF_ESCALATION', 'Você não pode alterar as próprias permissões.');
+    }
 
     const set: Partial<typeof users.$inferInsert> = { ...patch };
     // Trocar o perfil zera a personalização (vale o perfil novo); trocar só o cargo usa o padrão dele.
