@@ -62,13 +62,22 @@ export function emailFromIdToken(idToken?: string | null): string | null {
 
 interface StatePayload { u: string; exp: number; n: string }
 
-export function signState(key: Buffer, userId: string, now = Date.now()): string {
-  const body = b64url(Buffer.from(JSON.stringify({ u: userId, exp: now + STATE_TTL_MS, n: b64url(crypto.randomBytes(16)) })));
+/** Nonce do state: também vai num cookie httpOnly do navegador que começou o fluxo. */
+export const newNonce = () => b64url(crypto.randomBytes(16));
+
+const sameText = (a: string, b: string) =>
+  a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+export function signState(key: Buffer, userId: string, now = Date.now(), nonce = newNonce()): string {
+  const body = b64url(Buffer.from(JSON.stringify({ u: userId, exp: now + STATE_TTL_MS, n: nonce })));
   return `${body}.${b64url(crypto.createHmac('sha256', key).update(body).digest())}`;
 }
 
-/** Devolve o userId de um state válido e não expirado; senão null. */
-export function verifyState(key: Buffer, state: string, now = Date.now()): string | null {
+/**
+ * Devolve o userId de um state válido e não expirado; senão null. Com `nonce`, ele precisa ser o do state
+ * (vem do cookie): sem isso, alguém mandaria o próprio link de autorização e a vítima ligaria o Google dela à conta dele.
+ */
+export function verifyState(key: Buffer, state: string, now = Date.now(), nonce?: string): string | null {
   const [body, mac] = state.split('.');
   if (!body || !mac) return null;
   const expected = crypto.createHmac('sha256', key).update(body).digest();
@@ -76,6 +85,7 @@ export function verifyState(key: Buffer, state: string, now = Date.now()): strin
   if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return null;
   try {
     const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as StatePayload;
+    if (nonce !== undefined && (typeof p.n !== 'string' || !sameText(p.n, nonce))) return null;
     return typeof p.u === 'string' && p.exp > now ? p.u : null;
   } catch {
     return null;
@@ -141,23 +151,26 @@ export function createGoogleOAuth(cfg: GoogleOAuthConfig) {
   return {
     configured,
 
+    /** URL de consentimento e o nonce que a rota grava em cookie para o callback conferir. */
     authUrl(userId: string) {
       assertConfigured();
-      return makeClient().generateAuthUrl({
+      const nonce = newNonce();
+      const url = makeClient().generateAuthUrl({
         access_type: 'offline',
         scope: BASE_SCOPES,
         // Mantém o que o usuário já autorizou (ex.: Drive) ao pedir planilhas depois.
         include_granted_scopes: true,
         prompt: 'consent',
-        state: signState(stateKey, userId),
+        state: signState(stateKey, userId, Date.now(), nonce),
         redirect_uri: cfg.redirectUri,
       });
+      return { url, nonce };
     },
 
     /** Troca o code pelos tokens do usuário que iniciou o fluxo (vem do state assinado). */
-    async handleCallback(code: string, state: string) {
+    async handleCallback(code: string, state: string, nonce: string) {
       assertConfigured();
-      const userId = verifyState(stateKey, state);
+      const userId = nonce ? verifyState(stateKey, state, Date.now(), nonce) : null;
       if (!userId) throw new ApiError(400, 'INVALID_STATE', 'Sessão de autorização inválida ou expirada.');
       const { tokens } = await makeClient().getToken(code);
       const previous = await load(userId);

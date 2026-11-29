@@ -18,7 +18,7 @@ import { createFirebaseVerifier } from "./auth/firebase.js";
 import { runAutoBackupIfDue } from "./services/backup.js";
 import { createAsaasGateway } from "./services/asaas.js";
 import { createGoogleOAuth } from "./google/oauth.js";
-import { createGoogleRouter } from "./routes/google.js";
+import { OAUTH_NONCE_COOKIE, createGoogleRouter, readCookie } from "./routes/google.js";
 import { FIRST_TEXT_MS, SUPPORT_MODELS, buildSupportPrompt, geminiAttempts, isTransientAiError, supportChatInput, toGeminiContents } from "./support/supportChat.js";
 
 dotenv.config();
@@ -28,7 +28,8 @@ const envSchema = z.object({
   // O bundle de produção (dist/server.cjs) já define 'production' se faltar (banner no build).
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(3000),
-  // Proxies na frente do Express (produção: Vercel → CloudFront → nginx = 3), para req.ip ser o do cliente.
+  // Proxies na frente do Express, para req.ip ser o do cliente. Vercel = 1 (ela sobrescreve o X-Forwarded-For).
+  // Valor maior que o real deixa o cliente forjar o IP e fugir do rate limit.
   TRUST_PROXY: z.coerce.number().int().min(0).default(1),
   // Opcional: sem a chave o servidor sobe e as rotas de IA respondem 500.
   GEMINI_API_KEY: z.string().optional(),
@@ -181,7 +182,9 @@ export function createApp() {
 
   // Backup diário pela Vercel Cron (servidor sem processo contínuo para um setInterval).
   app.get("/api/cron/backup", async (req, res, next) => {
-    if (!env.CRON_SECRET || req.get('authorization') !== `Bearer ${env.CRON_SECRET}`) {
+    const sent = Buffer.from(req.get('authorization') ?? '');
+    const expected = Buffer.from(`Bearer ${env.CRON_SECRET ?? ''}`);
+    if (!env.CRON_SECRET || sent.length !== expected.length || !crypto.timingSafeEqual(sent, expected)) {
       return res.status(401).json({ error: 'Não autorizado.', code: 'UNAUTHENTICATED' });
     }
     try {
@@ -420,10 +423,11 @@ export function createApp() {
   app.get("/auth/google/callback", async (req, res) => {
     const code = typeof req.query.code === 'string' ? req.query.code : '';
     const state = typeof req.query.state === 'string' ? req.query.state : '';
+    const oauthNonce = readCookie(req.headers.cookie, OAUTH_NONCE_COOKIE);
     let ok = false;
     if (code && state) {
       try {
-        await googleOAuth.handleCallback(code, state);
+        await googleOAuth.handleCallback(code, state, oauthNonce);
         ok = true;
       } catch (error) {
         logger.warn({ err: error instanceof Error ? error.message : error }, 'Google OAuth callback failed');
@@ -431,6 +435,7 @@ export function createApp() {
     }
     // Cookie da versão antiga (tokens no navegador).
     res.clearCookie("google_tokens", { httpOnly: true, secure: true, sameSite: "none" });
+    res.clearCookie(OAUTH_NONCE_COOKIE, { path: '/auth/google' });
 
     const nonce = crypto.randomBytes(16).toString('base64');
     // Serializa para dentro de <script> sem permitir fechar a tag (XSS).
