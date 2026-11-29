@@ -375,7 +375,8 @@ export const SettingsView = () => {
           </div>
         </Section>
 
-        {/* Financeiro */}
+        {/* Financeiro: carteira e repasse são da LocAgora; só o admin geral vê (dentro da Base aberta). */}
+        {isSuperAdmin && (
         <Section id="sec-finance" icon={Percent} title="Recebimentos" description="Para onde vai a parte da mecânica nas cobranças. Carteira e repasse são definidos pela administração da LocAgora.">
           <div className="px-4 py-3 space-y-1">
             <label htmlFor="asaas-wallet" className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Carteira Asaas da mecânica</label>
@@ -383,42 +384,38 @@ export const SettingsView = () => {
               id="asaas-wallet"
               value={form.asaasWalletId || ''}
               onChange={e => setForm({ ...form, asaasWalletId: e.target.value.trim() })}
-              readOnly={!isSuperAdmin}
               aria-describedby="asaas-wallet-hint"
               maxLength={100}
               spellCheck={false}
               autoComplete="off"
-              placeholder={isSuperAdmin ? 'ex.: 0a1b2c3d-...' : 'Não configurada'}
-              className={`${fieldClass} max-w-md font-mono read-only:cursor-not-allowed read-only:opacity-70`}
+              placeholder="ex.: 0a1b2c3d-..."
+              className={`${fieldClass} max-w-md font-mono`}
             />
             <p id="asaas-wallet-hint" className="text-xs text-zinc-500 dark:text-zinc-400">
-              {isSuperAdmin
-                ? 'Identificador da carteira (walletId) da conta Asaas no CNPJ da mecânica. Nas cobranças, a parte da Base cai direto nela.'
-                : 'Por segurança, só a administração da LocAgora altera a carteira. Para trocar, fale com o suporte.'}
+              Identificador da carteira (walletId) da conta Asaas no CNPJ da mecânica. Nas cobranças, a parte da Base cai direto nela.
             </p>
           </div>
-          {isSuperAdmin && (
-            <div className="px-4 py-3 space-y-1">
-              <label htmlFor="repasse-min" className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Repasse mínimo para a empresa (% do total da OS)</label>
-              <input
-                id="repasse-min"
-                type="number"
-                min={0}
-                max={100}
-                step="0.1"
-                inputMode="decimal"
-                value={form.repasseMinPercent ?? ''}
-                onChange={e => setForm({ ...form, repasseMinPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
-                aria-describedby="repasse-min-hint"
-                placeholder="0"
-                className={`${fieldClass} max-w-[8rem] font-mono`}
-              />
-              <p id="repasse-min-hint" className="text-xs text-zinc-500 dark:text-zinc-400">
-                Toda OS repassa pelo menos esse percentual, mesmo se for lançada só como mão de obra. Vale o maior entre ele e o repasse dos serviços.
-              </p>
-            </div>
-          )}
+          <div className="px-4 py-3 space-y-1">
+            <label htmlFor="repasse-min" className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Repasse mínimo para a empresa (% do total da OS)</label>
+            <input
+              id="repasse-min"
+              type="number"
+              min={0}
+              max={100}
+              step="0.1"
+              inputMode="decimal"
+              value={form.repasseMinPercent ?? ''}
+              onChange={e => setForm({ ...form, repasseMinPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
+              aria-describedby="repasse-min-hint"
+              placeholder="0"
+              className={`${fieldClass} max-w-[8rem] font-mono`}
+            />
+            <p id="repasse-min-hint" className="text-xs text-zinc-500 dark:text-zinc-400">
+              Toda OS repassa pelo menos esse percentual, mesmo se for lançada só como mão de obra. Vale o maior entre ele e o repasse dos serviços.
+            </p>
+          </div>
         </Section>
+        )}
 
         {/* Alertas e monitor */}
         <Section id="sec-alerts" icon={Bell} title="Alertas e Modo Monitor" description="Salvos na hora, para todos os usuários.">

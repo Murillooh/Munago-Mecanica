@@ -257,7 +257,7 @@ export function createServiceOrdersRouter({ db, bus, payments }: ApiDeps) {
     // Parte da oficina em % do total (o Asaas aplica sobre o líquido: a taxa fica dividida na mesma proporção).
     const workshopPercent = 100 - freezeSplit(os.totalAmount, os.repasseAmount).companySharePercent;
     if (workshopPercent > 0 && !settings.asaasWalletId) {
-      throw new ApiError(400, 'WALLET_MISSING', 'Cadastre a carteira Asaas da mecânica em Configurações antes de cobrar.');
+      throw new ApiError(400, 'WALLET_MISSING', 'A carteira Asaas da mecânica ainda não foi cadastrada. Peça à LocAgora para cadastrar antes de cobrar.');
     }
     const charge = await gateway().createCharge({
       customerName: os.customerName,
