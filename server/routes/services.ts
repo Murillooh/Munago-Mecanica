@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { services } from '../db/schema.js';
-import { requirePermission, ws } from '../auth/middleware.js';
+import { blockAddOnly, requirePermission, ws } from '../auth/middleware.js';
 import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 import { newId, type ApiDeps } from './deps.js';
 
@@ -60,7 +60,7 @@ export function createServicesRouter({ db, bus }: ApiDeps) {
   }));
 
   // OS já criadas guardam uma cópia do serviço: excluir do catálogo não as afeta.
-  r.delete('/services/:id', requirePermission('canManageOS'), asyncHandler(async (req, res) => {
+  r.delete('/services/:id', requirePermission('canManageOS'), blockAddOnly(), asyncHandler(async (req, res) => {
     await db.delete(services).where(mine(ws(req), req.params.id));
     bus.emitChange(ws(req), 'services');
     res.status(204).end();

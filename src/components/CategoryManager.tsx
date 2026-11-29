@@ -12,7 +12,7 @@ interface CategoryManagerProps {
 }
 
 const CategoryManager: React.FC<CategoryManagerProps> = ({ isOpen, onClose }) => {
-  const { categories, addCategory, updateCategory, deleteCategory } = useApp();
+  const { categories, addCategory, updateCategory, deleteCategory, addOnly } = useApp();
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   
@@ -178,7 +178,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({ isOpen, onClose }) =>
                 </div>
                 
                 <div className="flex items-center gap-1 opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 transition-opacity">
-                  <button 
+                  {!addOnly && <button 
                     onClick={(e) => { e.stopPropagation(); setDeleteConfirm(cat); }}
                     className={`p-1.5 rounded-lg transition-colors ${
                       selectedCategory?.id === cat.id 
@@ -187,7 +187,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({ isOpen, onClose }) =>
                     }`}
                   >
                     <Trash2 size={14} />
-                  </button>
+                  </button>}
                 </div>
               </motion.div>
             ))}

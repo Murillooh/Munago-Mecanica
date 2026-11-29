@@ -1,11 +1,13 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { and, desc, eq, getTableColumns, inArray, isNotNull, sql } from 'drizzle-orm';
-import { motoCheckins, notifications } from '../db/schema.js';
+import { motoCheckins, notifications, products } from '../db/schema.js';
 import { effectivePermissions, requirePermission, ws } from '../auth/middleware.js';
 import { MAX_ESTIMATE_MINUTES, MOTO_ACTIONS, MOTO_NOTIFY, estimateMinutes, type FinishedMotoOS, type MotoAction, type MotoEvent, type MotoStatus } from '../services/motoFlow.js';
 import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
-import { newId, type ApiDeps } from './deps.js';
+import { newId, type ApiDeps, type Tx } from './deps.js';
+import { applyMovement } from '../services/stock.js';
+import { getSettings } from './settings.js';
 
 // Só imagem JPEG/PNG/WebP em data URL (comprimida no navegador). 9 fotos × 200 mil caracteres cabem no limite de 2 MB do JSON.
 const photo = z.string().max(200_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'Foto inválida.');
@@ -57,6 +59,30 @@ async function notifyNextSector(db: ApiDeps['db'], os: { id: string; workspaceId
     title: `${os.model} · ${os.plate}`,
     message: `A moto ${n.text}.`,
   });
+}
+
+/**
+ * Mecânica parceira: a peça só sai do estoque quando o CS autoriza com o comprovante do franqueado.
+ * Item ligado ao estoque pelo código (SKU) baixa a quantidade pedida; item avulso (sem SKU cadastrado) não mexe no estoque.
+ */
+async function takeAuthorizedParts(tx: Tx, os: { workspaceId: string; plate: string; items: { code: string; quantity: number }[] },
+  user: { id: string; name: string }, allowNegative: boolean) {
+  const codes = [...new Set(os.items.map((i) => i.code.trim().toLowerCase()).filter(Boolean))];
+  if (!codes.length) return false;
+  const stock = await tx.select({ id: products.id, sku: products.sku }).from(products)
+    .where(and(eq(products.workspaceId, os.workspaceId), inArray(sql`lower(${products.sku})`, codes)));
+  const bySku = new Map(stock.map((p) => [p.sku!.toLowerCase(), p.id]));
+  let notified = false;
+  for (const item of os.items) {
+    const productId = bySku.get(item.code.trim().toLowerCase());
+    if (!productId) continue;
+    const m = await applyMovement(tx, {
+      workspaceId: os.workspaceId, productId, type: 'out', quantity: item.quantity,
+      reason: `OS da moto ${os.plate} (autorizada pelo franqueado)`, userId: user.id, userName: user.name,
+    }, allowNegative);
+    notified ||= m.notified;
+  }
+  return true;
 }
 
 /** Check-list de recebimento da moto: fotos de todos os lados, painel com o km e observações. */
@@ -134,8 +160,12 @@ export function createMotoCheckinsRouter({ db, bus }: ApiDeps) {
     const now = new Date();
     // Oficina externa não tem Estoque (as peças são dela, mas ficam registradas na OS): o diagnóstico vai direto ao CS.
     const to: MotoStatus = input.action === 'diagnose' && req.user!.externalBase ? 'aguardando_autorizacao' : step.to;
+    const takeParts = input.action === 'authorize' && !!req.user!.externalBase;
+    const allowNegative = takeParts && (await getSettings(db, ws(req))).allowNegativeStock;
     // Só atualiza se ainda estiver na etapa lida: dois cliques/duas pessoas não avançam duas vezes.
-    const [row] = await db.update(motoCheckins).set({
+    // Etapa e baixa de estoque na mesma transação: falta de peça desfaz a autorização.
+    const { row, stockChanged } = await db.transaction(async (tx) => {
+    const [row] = await tx.update(motoCheckins).set({
       status: to,
       items,
       events: sql`${motoCheckins.events} || ${JSON.stringify([event])}::jsonb`,
@@ -146,9 +176,12 @@ export function createMotoCheckinsRouter({ db, bus }: ApiDeps) {
       ...(input.action === 'finish' ? { finishedAt: now, photos: sql`${motoCheckins.photos} || ${JSON.stringify({ final: input.photos })}::jsonb` } : {}),
     }).where(and(eq(motoCheckins.id, current.id), inArray(motoCheckins.status, step.from))).returning(listColumns);
     if (!row) throw new ApiError(409, 'WRONG_STEP', 'A OS mudou de etapa enquanto você confirmava. Atualize a tela.');
+    const stockChanged = takeParts && await takeAuthorizedParts(tx, row, req.user!, allowNegative);
+    return { row, stockChanged };
+    });
     // Pedido de autorização só registra na linha do tempo: a etapa (e o setor) não muda.
     if (row.status !== current.status) await notifyNextSector(db, row, row.status);
-    bus.emitChange(ws(req), 'motoCheckins', 'notifications');
+    bus.emitChange(ws(req), 'motoCheckins', 'notifications', ...(stockChanged ? ['products' as const, 'transactions' as const] : []));
     res.json(row);
   }));
 

@@ -45,6 +45,7 @@ export const Inventory = () => {
     addProduct, 
     updateProduct, 
     deleteProduct, 
+    addOnly,
     registerTransaction, 
     user, 
     categories, 
@@ -400,14 +401,14 @@ export const Inventory = () => {
                         >
                           <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
-                        <button
+                        {!addOnly && <button
                           onClick={() => setDeleteProductConfirm(p.id)}
                           className="flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-rose-600"
                           title="Excluir"
                           aria-label={`Excluir ${p.name}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
+                        </button>}
                       </div>
                     )}
                   </div>
@@ -453,12 +454,12 @@ export const Inventory = () => {
                           >
                             <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /> Entrar
                           </button>
-                          <button
+                          {!addOnly && <button
                             onClick={() => { setSelectedProduct(p); setMovementType('out'); setIsMovementModalOpen(true); }}
                             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-white hover:text-rose-700 hover:shadow-sm active:scale-[0.97] dark:text-zinc-200 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                           >
                             <ArrowUpRight className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" aria-hidden="true" /> Sair
-                          </button>
+                          </button>}
                         </div>
                       </div>
                     )}
@@ -539,13 +540,13 @@ export const Inventory = () => {
                           >
                             + Entrada
                           </button>
-                          <button 
+                          {!addOnly && <button 
                             onClick={() => { setSelectedProduct(p); setMovementType('out'); setIsMovementModalOpen(true); }}
                             className="px-2 py-1 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-red-50 hover:text-red-600 rounded text-[11px] font-semibold"
                             title="Registrar Saída"
                           >
                             - Saída
-                          </button>
+                          </button>}
                         </div>
                       )}
                     </td>
@@ -559,13 +560,13 @@ export const Inventory = () => {
                           >
                             <Edit2 size={13} />
                           </button>
-                          <button 
+                          {!addOnly && <button 
                             onClick={() => setDeleteProductConfirm(p.id)}
                             className="p-1 text-zinc-400 hover:text-red-600 rounded transition-colors"
                             title="Excluir"
                           >
                             <Trash2 size={13} />
-                          </button>
+                          </button>}
                         </div>
                       </td>
                     )}
@@ -984,7 +985,7 @@ export const Inventory = () => {
 
       <MovementModal
         open={isMovementModalOpen}
-        type={movementType}
+        type={addOnly ? 'in' : movementType}
         product={selectedProduct}
         allowNegativeStock={settings?.allowNegativeStock}
         onClose={() => setIsMovementModalOpen(false)}

@@ -291,6 +291,8 @@ interface AppContextType {
   canApproveOS: boolean;
   /** Base ativa é oficina externa: o mecânico faz a entrada e a entrega; o diagnóstico vai direto ao CS. */
   isExternalBase: boolean;
+  /** Mecânica parceira: só adiciona (sem excluir nem dar saída manual de peça). O admin geral não tem a trava. */
+  addOnly: boolean;
   /** Admin geral sem nenhuma Base aberta: só o Painel geral e o seletor de Base. */
   noBase: boolean;
   /** Abre a OS da moto de um aviso. */
@@ -1007,6 +1009,7 @@ export const AppProvider = ({ children }: { children: any }) => {
       canCheckin,
       canApproveOS,
       isExternalBase: !!profile?.workspace?.external,
+      addOnly: !!profile?.workspace?.external && !isSuperAdmin,
       noBase,
       openMotoOS: (n: Notification) => openMotoOSRef.current(n),
       loginEmail,

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { and, asc, eq } from 'drizzle-orm';
 import { categories, products } from '../db/schema.js';
-import { requirePermission, ws } from '../auth/middleware.js';
+import { blockAddOnly, requirePermission, ws } from '../auth/middleware.js';
 import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 import { newId, type ApiDeps } from './deps.js';
 
@@ -60,7 +60,7 @@ export function createCategoriesRouter({ db, bus }: ApiDeps) {
     }
   }));
 
-  r.delete('/categories/:id', requirePermission('canManageInventory'), asyncHandler(async (req, res) => {
+  r.delete('/categories/:id', requirePermission('canManageInventory'), blockAddOnly(), asyncHandler(async (req, res) => {
     const [cat] = await db.select().from(categories).where(mine(ws(req), req.params.id));
     if (cat) {
       const [inUse] = await db.select({ id: products.id }).from(products)

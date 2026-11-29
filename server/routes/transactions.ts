@@ -2,8 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { desc, eq } from 'drizzle-orm';
 import { transactions } from '../db/schema.js';
-import { requirePermission, ws } from '../auth/middleware.js';
-import { asyncHandler } from '../middleware/errorHandler.js';
+import { isAddOnly, requirePermission, ws } from '../auth/middleware.js';
+import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 import { applyMovement } from '../services/stock.js';
 import { getSettings } from './settings.js';
 import type { ApiDeps } from './deps.js';
@@ -27,6 +27,7 @@ export function createTransactionsRouter({ db, bus }: ApiDeps) {
   // Imutável: sem PATCH/DELETE. Usuário vem do token, nunca do corpo.
   r.post('/transactions', requirePermission('canPerformTransactions'), asyncHandler(async (req, res) => {
     const m = movementInput.parse(req.body);
+    if (m.type === 'out' && isAddOnly(req.user)) throw new ApiError(403, 'ADD_ONLY', 'A peça só sai do estoque pela OS da moto autorizada pelo franqueado.');
     const { allowNegativeStock } = await getSettings(db, ws(req));
     const result = await db.transaction((tx) =>
       applyMovement(tx, { ...m, workspaceId: ws(req), userId: req.user!.id, userName: req.user!.name }, allowNegativeStock));

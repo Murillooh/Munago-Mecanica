@@ -18,7 +18,7 @@ const repasseLabel = (s: Pick<Service, 'repasseType' | 'repasseValue'>) =>
 
 /** Catálogo de serviços da mecânica: preço cobrado e repasse para a empresa (R$ fixo ou %). */
 export const Services = () => {
-  const { services, canManageOS, isSuperAdmin } = useApp();
+  const { services, canManageOS, isSuperAdmin, addOnly } = useApp();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [toDelete, setToDelete] = useState<Service | null>(null);
@@ -106,9 +106,9 @@ export const Services = () => {
                     <button type="button" onClick={() => setDraft({ id: s.id, name: s.name, price: String(s.price), repasseType: s.repasseType, repasseValue: String(s.repasseValue) })} aria-label={`Editar ${s.name}`} className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 cursor-pointer">
                       <Pencil size={15} aria-hidden="true" />
                     </button>
-                    <button type="button" onClick={() => setToDelete(s)} aria-label={`Excluir ${s.name}`} className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 cursor-pointer">
+                    {!addOnly && <button type="button" onClick={() => setToDelete(s)} aria-label={`Excluir ${s.name}`} className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 cursor-pointer">
                       <Trash2 size={15} aria-hidden="true" />
-                    </button>
+                    </button>}
                   </div>
                 )}
               </li>

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { eq, sql } from 'drizzle-orm';
 import { categories, products } from '../db/schema.js';
-import { requireAdmin, ws } from '../auth/middleware.js';
+import { blockAddOnly, requireAdmin, ws } from '../auth/middleware.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { productInput } from './products.js';
 import type { ApiDeps } from './deps.js';
@@ -26,7 +26,7 @@ export function createBackupsRouter({ db, bus }: ApiDeps) {
   const r = Router();
 
   /** Restaura produtos e categorias de um backup do Drive (upsert por id, igual ao comportamento anterior). */
-  r.post('/backups/restore', requireAdmin, asyncHandler(async (req, res) => {
+  r.post('/backups/restore', requireAdmin, blockAddOnly(), asyncHandler(async (req, res) => {
     const data = restoreInput.parse(req.body);
     const workspaceId = ws(req);
     // setWhere: id que já pertence a outra oficina não é sobrescrito (a linha é ignorada).

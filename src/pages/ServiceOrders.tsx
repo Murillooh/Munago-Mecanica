@@ -153,6 +153,7 @@ export const ServiceOrders = ({ asDialog }: ServiceOrdersProps = {}) => {
     addServiceOrder, 
     updateServiceOrder, 
     deleteServiceOrder, 
+    addOnly,
     canManageOS,
     profile,
     services,
@@ -507,7 +508,7 @@ export const ServiceOrders = ({ asDialog }: ServiceOrdersProps = {}) => {
                         <MessageCircle size={15} aria-hidden="true" />
                       </a>
                     )}
-                    {canManageOS && (
+                    {canManageOS && !addOnly && (
                       <button
                         type="button"
                         onClick={e => { e.stopPropagation(); setDeleteConfirm(os.id); }}

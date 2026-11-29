@@ -6,7 +6,7 @@ import { serviceOrders, services, type ServiceOrderService } from '../db/schema.
 import type { DB } from '../db/client.js';
 import type { ChangeBus } from '../realtime/events.js';
 import { PAID_STATUSES } from '../services/asaas.js';
-import { requirePermission, ws } from '../auth/middleware.js';
+import { blockAddOnly, isAddOnly, requirePermission, ws } from '../auth/middleware.js';
 import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 import { applyMovement } from '../services/stock.js';
 import { NO_SPLIT, freezeSplit, serviceRepasse } from '../services/revenueSplit.js';
@@ -150,6 +150,8 @@ export function createServiceOrdersRouter({ db, bus, payments }: ApiDeps) {
   r.post('/service-orders', requirePermission('canManageOS'), asyncHandler(async (req, res) => {
     const { serviceItems: wanted, ...data } = osInput.parse(req.body);
     const user = req.user!;
+    // Peça na OS comum sai do estoque na hora, sem aprovação: na mecânica parceira só pela OS da moto.
+    if (data.items.length && isAddOnly(user)) throw new ApiError(403, 'ADD_ONLY', 'A peça só sai do estoque pela OS da moto autorizada pelo franqueado.');
     const workspaceId = ws(req);
     // Admin geral pode lançar manualmente para corrigir casos excepcionais.
     if (data.status === 'paid' && !user.isSuperAdmin) throw new ApiError(403, 'PAYMENT_VIA_ASAAS', PAID_BY_ASAAS_ONLY);
@@ -282,7 +284,7 @@ export function createServiceOrdersRouter({ db, bus, payments }: ApiDeps) {
   }));
 
   // Igual ao comportamento atual: excluir não devolve estoque.
-  r.delete('/service-orders/:id', requirePermission('canManageOS'), asyncHandler(async (req, res) => {
+  r.delete('/service-orders/:id', requirePermission('canManageOS'), blockAddOnly(), asyncHandler(async (req, res) => {
     await db.delete(serviceOrders).where(mine(ws(req), req.params.id));
     bus.emitChange(ws(req), 'serviceOrders');
     res.status(204).end();

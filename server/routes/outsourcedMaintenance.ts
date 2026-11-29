@@ -4,7 +4,7 @@ import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL } from 'drizzle-or
 import {
   maintenanceSettings, outsourcedOrderItems, outsourcedOrders, partnerParts, partnerServicePrices, partnerWorkshops,
 } from '../db/schema.js';
-import { effectivePermissions, requirePermission, ws } from '../auth/middleware.js';
+import { blockAddOnly, effectivePermissions, requirePermission, ws } from '../auth/middleware.js';
 import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 import {
   OUTSOURCED_FLOW, computeIndicators, computeTotals, itemTotal, type OutsourcedAction,
@@ -187,7 +187,7 @@ export function createOutsourcedMaintenanceRouter({ db, bus }: ApiDeps) {
     }
   }));
 
-  r.delete('/manutencao/servicos/:id', manage, asyncHandler(async (req, res) => {
+  r.delete('/manutencao/servicos/:id', manage, blockAddOnly(), asyncHandler(async (req, res) => {
     const s = await serviceOf(req, req.params.id);
     // Itens de OS antigas guardam descrição e valor; o vínculo vira nulo (ON DELETE SET NULL).
     await db.delete(partnerServicePrices).where(eq(partnerServicePrices.id, s.id));
@@ -358,7 +358,7 @@ export function createOutsourcedMaintenanceRouter({ db, bus }: ApiDeps) {
     res.json(await settingsOf(ws(req)));
   }));
 
-  r.put('/manutencao/configuracao', requirePermission(), asyncHandler(async (req, res) => {
+  r.put('/manutencao/configuracao', requirePermission(), blockAddOnly('As configurações da mecânica são alteradas pela LocAgora.'), asyncHandler(async (req, res) => {
     if (req.user!.role !== 'admin' && !req.user!.isSuperAdmin) throw new ApiError(403, 'ADMIN_ONLY', 'Só o administrador altera a configuração.');
     const data = settingsInput.parse(req.body);
     const [row] = await db.insert(maintenanceSettings).values({ id: ws(req), ...data })

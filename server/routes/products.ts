@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { products } from '../db/schema.js';
-import { requirePermission, ws } from '../auth/middleware.js';
+import { blockAddOnly, isAddOnly, requirePermission, ws } from '../auth/middleware.js';
 import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 import { getSettings } from './settings.js';
 import { newId, type ApiDeps } from './deps.js';
@@ -65,6 +65,8 @@ export function createProductsRouter({ db, bus }: ApiDeps) {
 
   r.patch('/products/bulk', requirePermission('canManageInventory'), asyncHandler(async (req, res) => {
     const { ids, updates } = z.object({ ids: z.array(z.string()).min(1).max(1000), updates: productPatch }).parse(req.body);
+    // Quantidade em lote sobrescreveria o saldo de várias peças de uma vez.
+    if (updates.quantity !== undefined && isAddOnly(req.user)) throw new ApiError(403, 'ADD_ONLY', 'A peça só sai do estoque pela OS da moto autorizada pelo franqueado.');
     await assertQuantityAllowed(ws(req), updates.quantity);
     await db.update(products).set({ ...updates, updatedAt: sql`now()` })
       .where(and(eq(products.workspaceId, ws(req)), inArray(products.id, ids)));
@@ -75,6 +77,10 @@ export function createProductsRouter({ db, bus }: ApiDeps) {
   r.patch('/products/:id', requirePermission('canManageInventory'), asyncHandler(async (req, res) => {
     const updates = productPatch.parse(req.body);
     await assertQuantityAllowed(ws(req), updates.quantity);
+    if (updates.quantity !== undefined && isAddOnly(req.user)) {
+      const [current] = await db.select({ quantity: products.quantity }).from(products).where(mine(ws(req), req.params.id));
+      if (current && updates.quantity < current.quantity) throw new ApiError(403, 'ADD_ONLY', 'A peça só sai do estoque pela OS da moto autorizada pelo franqueado.');
+    }
     const [row] = await db.update(products).set({ ...updates, updatedAt: sql`now()` })
       .where(mine(ws(req), req.params.id)).returning();
     if (!row) throw new ApiError(404, 'NOT_FOUND', 'Produto não encontrado.');
@@ -82,7 +88,7 @@ export function createProductsRouter({ db, bus }: ApiDeps) {
     res.json(row);
   }));
 
-  r.delete('/products/:id', requirePermission('canManageInventory'), asyncHandler(async (req, res) => {
+  r.delete('/products/:id', requirePermission('canManageInventory'), blockAddOnly(), asyncHandler(async (req, res) => {
     await db.delete(products).where(mine(ws(req), req.params.id));
     bus.emitChange(ws(req), 'products');
     res.status(204).end();

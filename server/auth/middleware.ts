@@ -11,6 +11,8 @@ export type AuthUser = typeof users.$inferSelect & {
   isSuperAdmin?: boolean;
   /** A Base ativa é uma oficina externa (sem Front): o mecânico faz a entrada e a entrega da moto. */
   externalBase?: boolean;
+  /** Pessoa da própria mecânica parceira (não o CS da LocAgora que a atende): não autoriza as próprias OS. */
+  partnerStaff?: boolean;
 };
 
 declare global {
@@ -151,6 +153,7 @@ export function authMiddleware(opts: { db: DB; verifier: TokenVerifier; bootstra
       }
       const [active] = await opts.db.select({ external: workspaces.external }).from(workspaces).where(eq(workspaces.id, req.workspaceId));
       req.user.externalBase = !!active?.external;
+      req.user.partnerStaff = !!active?.external && req.workspaceId === result.user.workspaceId;
       next();
     } catch (e) {
       next(e);
@@ -158,13 +161,17 @@ export function authMiddleware(opts: { db: DB; verifier: TokenVerifier; bootstra
   };
 }
 
-export function effectivePermissions(u: Pick<AuthUser, 'role' | 'permissions' | 'isSuperAdmin' | 'externalBase'> & { profile?: string | null }): Permissions {
-  if (u.role === 'admin' || u.isSuperAdmin) return ROLE_PERMISSIONS.admin;
+export function effectivePermissions(u: Pick<AuthUser, 'role' | 'permissions' | 'isSuperAdmin' | 'externalBase' | 'partnerStaff'> & { profile?: string | null }): Permissions {
+  if (u.isSuperAdmin) return ROLE_PERMISSIONS.admin;
   // Perfil manda; personalização salva por cima. Usuário antigo (sem perfil): cargo + o que foi salvo.
   const base = u.profile && u.profile in PROFILES ? PROFILES[u.profile as Profile].permissions : ROLE_PERMISSIONS[u.role];
-  const p = { ...base, ...(u.permissions ?? {}) };
+  const p = u.role === 'admin' ? { ...ROLE_PERMISSIONS.admin } : { ...base, ...(u.permissions ?? {}) };
   // Oficina externa não tem Front: o mecânico faz a entrada e a entrega da moto.
-  return u.externalBase && p.canManageOS ? { ...p, canCheckin: true } : p;
+  if (u.externalBase && p.canManageOS) p.canCheckin = true;
+  // A autorização é do franqueado, registrada pelo CS da LocAgora: a mecânica não autoriza a própria OS
+  // (a autorização é o que libera a saída de peça do estoque).
+  if (u.partnerStaff) p.canApproveOS = false;
+  return p;
 }
 
 
@@ -188,6 +195,20 @@ export const requireAdmin: RequestHandler = (req, res, next) =>
   req.user?.isSuperAdmin || (req.user?.role === 'admin' && req.user.status !== 'denied')
     ? next()
     : res.status(403).json({ error: 'Apenas administradores.', code: 'ADMIN_ONLY' });
+
+/**
+ * Mecânica parceira (Base externa) só adiciona: não exclui nada e a peça só sai
+ * do estoque pela OS da moto autorizada com o comprovante do franqueado. O admin geral não tem essa trava.
+ */
+export const isAddOnly = (u?: Pick<AuthUser, 'externalBase' | 'isSuperAdmin'>) => !!u?.externalBase && !u.isSuperAdmin;
+
+export const ADD_ONLY_MESSAGE = 'Na mecânica parceira só é possível adicionar. Para corrigir, fale com a LocAgora.';
+
+export function blockAddOnly(message = ADD_ONLY_MESSAGE): RequestHandler {
+  return (req, res, next) => isAddOnly(req.user)
+    ? res.status(403).json({ error: message, code: 'ADD_ONLY' })
+    : next();
+}
 
 export const requireSuperAdmin: RequestHandler = (req, res, next) =>
   req.user?.isSuperAdmin
