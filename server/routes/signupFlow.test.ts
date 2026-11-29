@@ -69,6 +69,25 @@ describe('1º acesso: oficina externa e Base da empresa', () => {
     expect((await h.as('newbie2').get('/me').expect(200)).body).toMatchObject({ status: 'approved', workspaceId: 'other' });
   });
 
+  it('admin geral cria mecânica com o dono; o dono entra como admin e o geral pode trocar o admin depois', async () => {
+    const h = await createHarness();
+    await h.as('admin').post('/admin/workspaces', { name: 'Moto X' }).expect(403);
+    await h.as('boss').post('/admin/workspaces', { name: 'Moto X', owner: { email: 'editor@x.com', name: 'E' } }).expect(409);
+    expect((await h.db.select().from(workspaces)).map(w => w.name)).not.toContain('Moto X'); // não sobra mecânica órfã
+
+    const created = (await h.as('boss').post('/admin/workspaces', { name: 'Moto X', owner: { email: 'Dono@Moto.com', name: 'Dono' } }).expect(201)).body;
+    expect(created).toMatchObject({ name: 'Moto X', external: true, owner: { email: 'dono@moto.com', role: 'admin', profile: 'admin', status: 'approved' } });
+    const me = (await h.anon.get('/api/v1/me').set('Authorization', 'Bearer fb-dono|dono@moto.com').expect(200)).body;
+    expect(me).toMatchObject({ id: created.owner.id, role: 'admin', workspace: { id: created.id, name: 'Moto X', external: true } });
+
+    // Trocar o admin: o geral abre a mecânica e muda o perfil.
+    await h.as('boss', created.id).patch(`/users/${created.owner.id}`, { profile: 'mecanico' }).expect(200);
+    expect((await h.anon.get('/api/v1/me').set('Authorization', 'Bearer fb-dono|dono@moto.com')).body).toMatchObject({ role: 'editor', profile: 'mecanico' });
+
+    // Sem dono também pode (cadastra depois).
+    await h.as('boss').post('/admin/workspaces', { name: 'Moto Y' }).expect(201);
+  });
+
   it('CS liberado pelo admin geral abre a oficina externa; sem liberação, não', async () => {
     const h = await createHarness();
     await h.db.insert(users).values({ id: 'cs', workspaceId: 'default', email: 'cs@x.com', name: 'CS', role: 'viewer', status: 'approved', profile: 'cs' });

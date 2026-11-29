@@ -55,6 +55,15 @@ const assignInput = z.object({
   message: 'Escolha uma oficina ou dê nome a uma mecânica nova.',
 });
 
+/** Admin geral cria uma mecânica parceira (oficina externa) e, se quiser, já cadastra o dono dela. */
+const newWorkshopInput = z.object({
+  name: z.string().trim().min(2, 'Informe o nome da mecânica.').max(100),
+  owner: z.object({
+    email: z.string().trim().toLowerCase().email('E-mail do dono inválido.').max(200),
+    name: z.string().trim().min(1, 'Informe o nome do dono.').max(100),
+  }).optional(),
+}).strict();
+
 const accessRequestInput = z.object({
   name: z.string().trim().min(1).max(200),
   email: z.string().trim().toLowerCase().email().max(200),
@@ -321,6 +330,27 @@ export function createUsersRouter({ db, bus }: ApiDeps) {
     const status = z.enum(['pending', 'approved', 'rejected']).optional().parse(req.query.status);
     const q = db.select().from(accessRequests).orderBy(desc(accessRequests.timestamp));
     res.json(status ? await q.where(eq(accessRequests.status, status)) : await q);
+  }));
+
+  /**
+   * Cria a mecânica (Base externa). Com `owner`, a pessoa entra como admin dela: no 1º login com esse
+   * e-mail o sistema a reconhece. Trocar o admin depois é pela tela Usuários da mecânica.
+   */
+  r.post('/admin/workspaces', requireSuperAdmin, asyncHandler(async (req, res) => {
+    const input = newWorkshopInput.parse(req.body);
+    const workspaceId = newId();
+    await db.insert(workspaces).values({ id: workspaceId, name: input.name, external: true });
+    let owner = null;
+    try {
+      if (input.owner) owner = await createUser({ ...input.owner, profile: 'admin' }, req.user!, workspaceId);
+      await mergeSettings(db, workspaceId, { storeName: input.name });
+    } catch (e) {
+      // E-mail já usado em outra Base: não deixa mecânica órfã.
+      await db.delete(workspaces).where(eq(workspaces.id, workspaceId));
+      throw e;
+    }
+    bus.emitChange(workspaceId, 'workspaces', 'users');
+    res.status(201).json({ id: workspaceId, name: input.name, external: true, owner: owner && withPermissions(owner) });
   }));
 
   // Aprovar cria uma oficina nova (com o nome informado) e o solicitante como admin dela.

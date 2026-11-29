@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Building2, Users, FileText, Wallet, Search, RefreshCw, LogIn, ChevronDown, Loader2, AlertTriangle, ShieldCheck, Pencil, Trash2, Check, X, UserCog } from 'lucide-react';
+import { Building2, Users, FileText, Wallet, Search, RefreshCw, LogIn, ChevronDown, Loader2, AlertTriangle, ShieldCheck, Pencil, Trash2, Check, X, UserCog, Plus } from 'lucide-react';
 import { toast } from 'sonner';
-import { apiDelete, apiGet, apiPatch, setActiveWorkspace } from '../lib/api';
+import { apiDelete, apiGet, apiPatch, apiPost, setActiveWorkspace } from '../lib/api';
 import { useApp } from '../context/AppContext';
 import { SignupQueue } from '../components/SignupQueue';
 import { CsAccessEditor, type CsUser } from '../components/CsAccessEditor';
@@ -71,6 +71,9 @@ export const AdminPanel = () => {
   const [confirmName, setConfirmName] = useState('');
   const [deleting, setDeleting] = useState(false);
 
+  const [creating, setCreating] = useState<{ name: string; ownerName: string; ownerEmail: string } | null>(null);
+  const [savingNew, setSavingNew] = useState(false);
+
   const [csAccess, setCsAccess] = useState<{ csUsers: CsUser[]; access: { userId: string; workspaceId: string }[] } | null>(null);
 
   const load = useCallback(async () => {
@@ -102,6 +105,28 @@ export const AdminPanel = () => {
       toast.error(err instanceof Error ? err.message : 'Não foi possível renomear.');
     } finally {
       setSavingName(false);
+    }
+  };
+
+  /** Mecânica parceira nova; o dono (opcional) entra como admin dela no 1º login com o e-mail. */
+  const createWorkshop = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!creating) return;
+    const name = creating.name.trim();
+    const ownerEmail = creating.ownerEmail.trim();
+    const ownerName = creating.ownerName.trim();
+    if (name.length < 2) return toast.error('Informe o nome da mecânica.');
+    if (Boolean(ownerEmail) !== Boolean(ownerName)) return toast.error('Para cadastrar o dono, informe nome e e-mail.');
+    setSavingNew(true);
+    try {
+      await apiPost('/admin/workspaces', { name, ...(ownerEmail ? { owner: { name: ownerName, email: ownerEmail } } : {}) });
+      toast.success(ownerEmail ? `Mecânica "${name}" criada. ${ownerName} já pode entrar com ${ownerEmail}.` : `Mecânica "${name}" criada.`);
+      setCreating(null);
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível criar a mecânica.');
+    } finally {
+      setSavingNew(false);
     }
   };
 
@@ -151,11 +176,14 @@ export const AdminPanel = () => {
         icon={ShieldCheck}
         title="Painel geral"
         subtitle="Todas as Bases do sistema. Visível só para o administrador geral."
-        actions={
+        actions={<>
+          <button type="button" onClick={() => setCreating(c => c ? null : { name: '', ownerName: '', ownerEmail: '' })} className={heroBtn} aria-expanded={!!creating}>
+            <Plus size={15} aria-hidden="true" /> Nova mecânica
+          </button>
           <button type="button" onClick={load} disabled={loading} className={heroBtn}>
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} aria-hidden="true" /> Atualizar
           </button>
-        }
+        </>}
         statsClassName="grid-cols-2 @3xl:grid-cols-4"
       >
         {data && (<>
@@ -173,6 +201,33 @@ export const AdminPanel = () => {
         </div>
       ) : data && (
         <>
+          {creating && (
+            <form onSubmit={createWorkshop} aria-labelledby="new-workshop-title" aria-busy={savingNew} className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
+              <h2 id="new-workshop-title" className="text-sm font-semibold text-zinc-900 dark:text-white">Nova mecânica parceira</h2>
+              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">O dono entra como administrador da mecânica e aprova a própria equipe. Pode deixar em branco e cadastrar depois em Usuários.</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <label className="space-y-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                  <span>Nome da mecânica</span>
+                  <input required autoFocus maxLength={100} value={creating.name} onChange={e => setCreating(c => c && { ...c, name: e.target.value })} placeholder="Ex.: Moto Center Silva" className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white w-full" />
+                </label>
+                <label className="space-y-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                  <span>Nome do dono (opcional)</span>
+                  <input maxLength={100} value={creating.ownerName} onChange={e => setCreating(c => c && { ...c, ownerName: e.target.value })} autoComplete="off" className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white w-full" />
+                </label>
+                <label className="space-y-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                  <span>E-mail do dono (opcional)</span>
+                  <input type="email" maxLength={200} value={creating.ownerEmail} onChange={e => setCreating(c => c && { ...c, ownerEmail: e.target.value })} autoComplete="off" className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white w-full" />
+                </label>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <button type="submit" disabled={savingNew} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60 cursor-pointer">
+                  {savingNew ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Check size={13} aria-hidden="true" />} Criar mecânica
+                </button>
+                <button type="button" onClick={() => setCreating(null)} className="rounded-lg px-3 py-2 text-xs font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer">Cancelar</button>
+              </div>
+            </form>
+          )}
+
           <SignupQueue workspaces={data.workspaces.map(w => ({ id: w.id, name: w.name }))} onDone={load} />
 
           <div className="relative max-w-sm">

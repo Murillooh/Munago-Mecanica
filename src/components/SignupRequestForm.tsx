@@ -34,7 +34,7 @@ export const SignupRequestForm: React.FC<{
       .catch(() => setOptions([]));
   }, [initial.workspaceId]);
 
-  const bases = options?.filter(o => (kind === 'partner') === o.external) ?? null;
+  const bases = options?.filter(o => (kind === 'partner') === !!o.external) ?? null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
