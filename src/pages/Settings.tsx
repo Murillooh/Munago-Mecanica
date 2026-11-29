@@ -470,7 +470,8 @@ export const SettingsView = () => {
         </Section>
 
         {/* Backup e dados */}
-        <Section className="xl:col-span-2" id="sec-backup" icon={Database} title="Backup e dados" description="Cópias de segurança do estoque, OS e movimentações.">
+        {/* Sem Recebimentos (só o admin geral vê), o Backup ocupa a vaga ao lado de Alertas. */}
+        <Section className={isSuperAdmin ? 'xl:col-span-2' : ''} id="sec-backup" icon={Database} title="Backup e dados" description="Cópias de segurança do estoque, OS e movimentações.">
           <Row
             title="Backup automático diário"
             description={
