@@ -8,6 +8,8 @@ interface Signup {
   id: string; name: string; email: string; createdAt: string;
   /** Pedido do 1º acesso: Base da empresa escolhida, ou nome da oficina externa. */
   requestedWorkspaceId?: string | null; requestedWorkspaceName?: string | null; requestedWorkshopName?: string | null;
+  /** Pediu para entrar numa mecânica parceira: o dono dela aprova, e o admin geral também pode. */
+  requestedWorkspaceExternal?: boolean | null;
 }
 
 const ROLES: { id: Role; label: string }[] = [
@@ -118,7 +120,9 @@ export const SignupQueue: React.FC<{ workspaces: { id: string; name: string }[];
                   {s.requestedWorkshopName
                     ? <>Oficina externa: <strong>{s.requestedWorkshopName}</strong></>
                     : s.requestedWorkspaceName
-                      ? <>Quer entrar em <strong>{s.requestedWorkspaceName}</strong></>
+                      ? s.requestedWorkspaceExternal
+                        ? <>Quer entrar na mecânica <strong>{s.requestedWorkspaceName}</strong> <span className="text-zinc-500 dark:text-zinc-400">· a mecânica também pode aprovar</span></>
+                        : <>Quer entrar em <strong>{s.requestedWorkspaceName}</strong></>
                       : <span className="text-zinc-400">Ainda não disse onde trabalha</span>}
                 </p>
               </div>

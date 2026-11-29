@@ -192,10 +192,10 @@ export function createUsersRouter({ db, bus }: ApiDeps) {
 
   // ---- 1º acesso: a própria pessoa diz onde quer entrar (sem requirePermission: ainda está pendente) ----
 
-  /** Bases da empresa (não externas) que a pessoa pode pedir para entrar. */
+  /** Bases da empresa e mecânicas parceiras (external) em que a pessoa pode pedir para entrar. */
   r.get('/signup-options', asyncHandler(async (_req, res) => {
-    res.json(await db.select({ id: workspaces.id, name: workspaces.name }).from(workspaces)
-      .where(and(ne(workspaces.id, UNASSIGNED_WORKSPACE), eq(workspaces.external, false)))
+    res.json(await db.select({ id: workspaces.id, name: workspaces.name, external: workspaces.external }).from(workspaces)
+      .where(ne(workspaces.id, UNASSIGNED_WORKSPACE))
       .orderBy(asc(workspaces.name)));
   }));
 
@@ -205,9 +205,10 @@ export function createUsersRouter({ db, bus }: ApiDeps) {
     if (me.workspaceId !== UNASSIGNED_WORKSPACE || me.status !== 'pending') {
       throw new ApiError(409, 'NOT_PENDING', 'Seu acesso já foi analisado.');
     }
+    // Base da empresa ou mecânica parceira: quem libera é o admin dela (o admin geral só acompanha a mecânica).
     if (input.kind === 'internal') {
       const [w] = await db.select({ id: workspaces.id }).from(workspaces)
-        .where(and(eq(workspaces.id, input.workspaceId), ne(workspaces.id, UNASSIGNED_WORKSPACE), eq(workspaces.external, false)));
+        .where(and(eq(workspaces.id, input.workspaceId), ne(workspaces.id, UNASSIGNED_WORKSPACE)));
       if (!w) throw new ApiError(404, 'WORKSPACE_NOT_FOUND', 'Base não encontrada.');
     }
     const [row] = await db.update(users).set(input.kind === 'internal'
@@ -224,6 +225,7 @@ export function createUsersRouter({ db, bus }: ApiDeps) {
       id: users.id, name: users.name, email: users.email, createdAt: users.createdAt,
       requestedWorkspaceId: users.requestedWorkspaceId, requestedWorkshopName: users.requestedWorkshopName,
       requestedWorkspaceName: workspaces.name,
+      requestedWorkspaceExternal: workspaces.external,
     })
       .from(users)
       .leftJoin(workspaces, eq(workspaces.id, users.requestedWorkspaceId))

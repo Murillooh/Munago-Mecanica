@@ -28,8 +28,8 @@ describe('1º acesso: oficina externa e Base da empresa', () => {
     await h.as('newbie2').get('/me').expect(200);
 
     const options = (await h.as('newbie2').get('/signup-options').expect(200)).body;
-    expect(options.map((o: { id: string }) => o.id)).toEqual(['default']); // externa não aparece
-    await h.as('newbie2').post('/signup-request', { kind: 'internal', workspaceId: 'other' }).expect(404);
+    expect(options).toEqual([{ id: 'default', name: expect.any(String), external: false }, { id: 'other', name: 'Outra Oficina', external: true }]);
+    await h.as('newbie2').post('/signup-request', { kind: 'internal', workspaceId: 'nao-existe' }).expect(404);
     await h.as('newbie2').post('/signup-request', { kind: 'internal', workspaceId: 'default' }).expect(200);
 
     expect((await h.as('outsider').get('/base-signups').expect(200)).body).toHaveLength(0);
@@ -41,6 +41,32 @@ describe('1º acesso: oficina externa e Base da empresa', () => {
     const me = (await h.as('newbie2').get('/me').expect(200)).body;
     expect(me).toMatchObject({ status: 'approved', workspaceId: 'default', profile: 'mecanico' });
     expect((await h.as('admin').get('/base-signups').expect(200)).body).toHaveLength(0);
+  });
+
+  it('quem trabalha numa mecânica parceira é aprovado pelo dono dela (ou pelo admin geral)', async () => {
+    const h = await createHarness();
+    await h.db.update(workspaces).set({ external: true }).where(eq(workspaces.id, 'other'));
+    await h.as('newbie').get('/me').expect(200);
+    await h.as('newbie').post('/signup-request', { kind: 'internal', workspaceId: 'other' }).expect(200);
+
+    const queued = (await h.as('boss').get('/signups').expect(200)).body.find((s: { id: string }) => s.id === 'newbie');
+    expect(queued).toMatchObject({ requestedWorkspaceId: 'other', requestedWorkspaceName: 'Outra Oficina', requestedWorkspaceExternal: true });
+    // Admin de outra Base não vê nem aprova; o dono da mecânica sim.
+    expect((await h.as('admin').get('/base-signups').expect(200)).body).toHaveLength(0);
+    await h.as('admin').post('/base-signups/newbie/approve', { profile: 'mecanico' }).expect(409);
+    expect((await h.as('outsider').get('/base-signups').expect(200)).body.map((u: { id: string }) => u.id)).toEqual(['newbie']);
+    await h.as('outsider').post('/base-signups/newbie/approve', { profile: 'mecanico' }).expect(200);
+
+    const me = (await h.as('newbie').get('/me').expect(200)).body;
+    expect(me).toMatchObject({ status: 'approved', workspaceId: 'other', profile: 'mecanico' });
+    expect(me.workspace).toMatchObject({ external: true });
+    expect((await h.as('boss').get('/signups').expect(200)).body).toHaveLength(0);
+
+    // O admin geral também aprova direto na mecânica pedida.
+    await h.as('newbie2').get('/me').expect(200);
+    await h.as('newbie2').post('/signup-request', { kind: 'internal', workspaceId: 'other' }).expect(200);
+    await h.as('boss').post('/signups/newbie2/assign', { workspaceId: 'other', role: 'editor' }).expect(200);
+    expect((await h.as('newbie2').get('/me').expect(200)).body).toMatchObject({ status: 'approved', workspaceId: 'other' });
   });
 
   it('CS liberado pelo admin geral abre a oficina externa; sem liberação, não', async () => {
