@@ -328,7 +328,8 @@ export function createOutsourcedMaintenanceRouter({ db, bus }: ApiDeps) {
 
   r.post('/manutencao/os/:id/:action', requirePermission(), asyncHandler(async (req, res) => {
     const action = req.params.action as OutsourcedAction;
-    const step = OUTSOURCED_FLOW[action];
+    // hasOwn: "__proto__", "constructor" etc. não viram etapa.
+    const step = Object.hasOwn(OUTSOURCED_FLOW, action) ? OUTSOURCED_FLOW[action] : undefined;
     if (!step) throw new ApiError(404, 'NOT_FOUND', 'Ação desconhecida.');
     if (!effectivePermissions(req.user!)[step.perm]) throw new ApiError(403, 'FORBIDDEN', 'Seu perfil não faz esta etapa.');
     const { observacao } = z.object({ observacao: optText(1000) }).parse(req.body ?? {});
