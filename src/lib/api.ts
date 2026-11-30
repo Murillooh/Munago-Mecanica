@@ -70,8 +70,9 @@ export const apiDelete = (p: string, body?: unknown) =>
  * (toDate/toMillis/seconds), então embrulhamos para manter compatibilidade.
  */
 export class AppTimestamp {
+  private cachedDate?: Date;
   constructor(private readonly iso: string) {}
-  toDate() { return new Date(this.iso); }
+  toDate() { return (this.cachedDate ??= new Date(this.iso)); }
   toMillis() { return this.toDate().getTime(); }
   get seconds() { return Math.floor(this.toMillis() / 1000); }
   toJSON() { return this.iso; }

@@ -47,7 +47,7 @@ import { TopConsumedParts } from '../components/dashboard/TopConsumedParts';
 import { StockCoverage } from '../components/dashboard/StockCoverage';
 import { Sparkline } from '../components/dashboard/Sparkline';
 import { HeroStat, PageHero, heroBtn, heroBtnPrimary } from '../components/PageHero';
-import { iconBadge, isBilledOS, osAmount, osBilledDate, startOfDayAgo, DAY_MS } from '../components/dashboard/utils';
+import { formatBRL, iconBadge, isBilledOS, osAmount, osBilledDate, parseDate, startOfDayAgo, DAY_MS } from '../components/dashboard/utils';
 import { authFetch } from '../lib/api';
 
 const ProductMovementTrendChart = React.lazy(() => import('../components/dashboard/ProductMovementTrendChart').then(m => ({ default: m.ProductMovementTrendChart })));
@@ -254,35 +254,27 @@ export const Dashboard = ({
     return () => clearInterval(progressTimer);
   }, [isMonitorMode, isAutoScrollActive, isUserInteracting, scrollIntervalSec, MONITOR_SECTIONS]);
 
-  // Live clock updating every 10 seconds
+  // Live clock updating only when the minute changes (avoids re-rendering all charts every 10s)
   useEffect(() => {
     const timer = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 10000);
+      const now = new Date();
+      setCurrentTime(prev => (prev.getMinutes() === now.getMinutes() ? prev : now));
+    }, 15000);
     return () => clearInterval(timer);
   }, []);
 
-  // Format currency helper
-  const formatBRL = (val: number) => {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
-  };
-
-  // Safe timestamp converter
-  const parseDate = (ts: any): Date | null => {
-    if (!ts) return null;
-    try {
-      if (typeof ts.toDate === 'function') return ts.toDate();
-      const d = new Date(ts);
-      return isNaN(d.getTime()) ? null : d;
-    } catch {
-      return null;
-    }
-  };
-
-  // Calculations
+  // Calculations (memoized so clock/monitor ticks don't re-scan arrays)
   const totalItems = products?.length || 0;
-  const totalUnits = (products || []).reduce((acc, p) => acc + (p.quantity || 0), 0);
-  const totalStockValue = (products || []).reduce((acc, p) => acc + ((p.price || 0) * (p.quantity || 0)), 0);
+  const { totalUnits, totalStockValue } = useMemo(() => {
+    let units = 0;
+    let value = 0;
+    for (const p of products || []) {
+      const q = p.quantity || 0;
+      units += q;
+      value += (p.price || 0) * q;
+    }
+    return { totalUnits: units, totalStockValue: value };
+  }, [products]);
   
   // Low stock products sorted by critical deficit
   const lowStockProducts = useMemo(() => {

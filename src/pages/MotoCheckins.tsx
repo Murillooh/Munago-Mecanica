@@ -228,7 +228,7 @@ export const MotoCheckins = () => {
         ) : view === 'grid' ? (
           <ul className="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {shown.map(c => (
-              <li key={c.id}>
+              <li key={c.id} className="[content-visibility:auto] [contain-intrinsic-size:170px]">
                 <button type="button" onClick={() => open(c)} className="flex h-full w-full flex-col gap-3 rounded-xl border border-zinc-200 p-4 text-left transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/40 cursor-pointer">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -255,7 +255,7 @@ export const MotoCheckins = () => {
         ) : (
           <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {shown.map(c => (
-              <li key={c.id}>
+              <li key={c.id} className="[content-visibility:auto] [contain-intrinsic-size:170px]">
                 <button type="button" onClick={() => open(c)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50 cursor-pointer">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">

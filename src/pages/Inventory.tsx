@@ -30,6 +30,9 @@ async function photoToDataUrl(file: File, maxSide = 800, maxChars = 450_000): Pr
   throw new Error('Imagem grande demais');
 }
 
+const brlFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const brlIntFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
 /** Cor fixa por categoria (mesma categoria, mesma cor), usada só no ponto ao lado do nome. Classes por extenso para o Tailwind. */
 const CATEGORY_TONES = ['bg-sky-500', 'bg-emerald-500', 'bg-slate-500', 'bg-blue-500', 'bg-pink-500', 'bg-cyan-500', 'bg-teal-500', 'bg-blue-500'];
 const NO_CATEGORY_TONE = 'bg-zinc-400';
@@ -95,10 +98,24 @@ export const Inventory = () => {
     [products],
   );
 
+  const inventoryStats = useMemo(() => {
+    let totalValue = 0;
+    let lowStockCount = 0;
+    let totalUnits = 0;
+    for (const p of products || []) {
+      const qty = p.quantity || 0;
+      totalValue += (p.price || 0) * qty;
+      totalUnits += qty;
+      if (qty <= (p.minQuantity || 5)) lowStockCount += 1;
+    }
+    return { totalValue, lowStockCount, totalUnits };
+  }, [products]);
+
   const filteredProducts = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
     return (products || []).filter(p => {
-      const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                           (p.sku && p.sku.toLowerCase().includes(searchTerm.toLowerCase()));
+      const matchesSearch = !q || p.name.toLowerCase().includes(q) || 
+                           (p.sku && p.sku.toLowerCase().includes(q));
       const matchesCategory = categoryFilter === 'all' || p.category === categoryFilter;
       const matchesLowStock = !inventoryLowStockFilter || p.quantity <= (p.minQuantity || 5);
       return matchesSearch && matchesCategory && matchesLowStock;
@@ -257,22 +274,20 @@ export const Inventory = () => {
         <HeroStat icon={Package} iconClass="bg-blue-500" label="Total de SKUs" value={products.length} hint="itens cadastrados" />
         <HeroStat
           icon={DollarSign} iconClass="bg-emerald-500" label="Patrimônio em peças"
-          value={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(
-            products.reduce((acc, p) => acc + (p.price || 0) * (p.quantity || 0), 0)
-          )}
+          value={brlIntFmt.format(inventoryStats.totalValue)}
           hint="preço × quantidade"
         />
         <HeroStat
           icon={AlertTriangle} iconClass="bg-rose-500" label="Estoque crítico"
-          alert={!inventoryLowStockFilter && products.some(p => p.quantity <= (p.minQuantity || 5))}
+          alert={!inventoryLowStockFilter && inventoryStats.lowStockCount > 0}
           selected={inventoryLowStockFilter}
           onClick={() => setInventoryLowStockFilter(!inventoryLowStockFilter)}
-          value={products.filter(p => p.quantity <= (p.minQuantity || 5)).length}
+          value={inventoryStats.lowStockCount}
           hint={inventoryLowStockFilter ? 'Filtrando · toque para ver todos' : 'abaixo do mínimo · toque para filtrar'}
         />
         <HeroStat
           icon={Boxes} iconClass="bg-sky-500" label="Volume físico"
-          value={products.reduce((acc, p) => acc + (p.quantity || 0), 0)}
+          value={inventoryStats.totalUnits}
           hint="unidades totais"
         />
       </PageHero>
@@ -352,25 +367,21 @@ export const Inventory = () => {
         </div>
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3 sm:gap-4">
-          <AnimatePresence>
-            {filteredProducts.map((p) => {
+          {filteredProducts.map((p) => {
               const minQty = p.minQuantity || 5;
               // Mesma regra de "baixo" de antes (≤ mínimo); zerado ganha destaque próprio.
               const stock: 'out' | 'low' | 'ok' = p.quantity <= 0 ? 'out' : p.quantity <= minQty ? 'low' : 'ok';
               const coverage = Math.max(4, Math.min(100, (p.quantity / (minQty * 2)) * 100));
+              const formattedPrice = brlFmt.format(p.price || 0);
               return (
-                <motion.div
-                  layout
+                <div
                   key={p.id}
-                  initial={{ opacity: 0, scale: 0.98 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  className="group flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-zinc-200/70 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-lg hover: dark:bg-zinc-900 dark:ring-white/[0.06] dark:hover:shadow-black/40 dark:hover:ring-white/10"
+                  className="[content-visibility:auto] [contain-intrinsic-size:280px] group flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-zinc-200/70 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-lg dark:bg-zinc-900 dark:ring-white/[0.06] dark:hover:shadow-black/40 dark:hover:ring-white/10"
                 >
                   {/* Foto ocupando o topo (identificação rápida no balcão); SKU e ações flutuam sobre ela */}
                   <div className="relative aspect-[16/11] overflow-hidden bg-zinc-100 dark:from-zinc-800/80 dark:to-zinc-900">
                     {p.imageUrl ? (
-                      <img src={p.imageUrl} alt={p.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" referrerPolicy="no-referrer" />
+                      <img src={p.imageUrl} alt={p.name} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" referrerPolicy="no-referrer" />
                     ) : canManageInventory ? (
                       <button
                         type="button"
@@ -429,8 +440,8 @@ export const Inventory = () => {
                         <span className={`text-2xl font-bold tabular-nums leading-none ${stock === 'ok' ? 'text-zinc-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}`}>{p.quantity}</span>
                         <span className="text-xs text-zinc-500 dark:text-zinc-400">un · mín {minQty}</span>
                       </p>
-                      <span className="truncate rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-zinc-700 dark:bg-white/5 dark:text-zinc-200" title={`Custo médio ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.price || 0)}`}>
-                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.price || 0)}
+                      <span className="truncate rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-zinc-700 dark:bg-white/5 dark:text-zinc-200" title={`Custo médio ${formattedPrice}`}>
+                        {formattedPrice}
                       </span>
                     </div>
                     <div className="mt-2.5 flex h-5 items-center gap-2">
@@ -464,10 +475,9 @@ export const Inventory = () => {
                       </div>
                     )}
                   </div>
-                </motion.div>
+                </div>
               );
             })}
-          </AnimatePresence>
         </div>
       ) : (
         <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200/80 dark:border-zinc-800 overflow-x-auto shadow-xs">
@@ -525,10 +535,10 @@ export const Inventory = () => {
                       {p.minQuantity || 5} un
                     </td>
                     <td className="py-2.5 px-3 text-right tabular-nums text-zinc-700 dark:text-zinc-300 font-medium">
-                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.price || 0)}
+                      {brlFmt.format(p.price || 0)}
                     </td>
                     <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-zinc-900 dark:text-white">
-                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalVal)}
+                      {brlFmt.format(totalVal)}
                     </td>
                     <td className="py-2.5 px-3 text-center whitespace-nowrap">
                       {canPerformTransactions && (

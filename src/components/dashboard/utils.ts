@@ -1,10 +1,11 @@
 import type { ServiceOrder } from '../../context/AppContext';
 
-export const formatBRL = (val: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
+const brlFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const brlCompactFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 });
 
-export const formatBRLCompact = (val: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 }).format(val || 0);
+export const formatBRL = (val: number) => brlFmt.format(val || 0);
+
+export const formatBRLCompact = (val: number) => brlCompactFmt.format(val || 0);
 
 export const parseDate = (ts: any): Date | null => {
   if (!ts) return null;

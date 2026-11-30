@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -33,6 +33,12 @@ const td = 'px-3 py-1.5 border-b border-r last:border-r-0 border-zinc-100 dark:b
 
 export const Transactions = () => {
   const [headH, setHeadH] = useState(33);
+  const measureHead = useCallback((el: HTMLTableSectionElement | null) => {
+    if (el) {
+      const h = el.offsetHeight;
+      setHeadH(prev => (prev === h ? prev : h));
+    }
+  }, []);
   const { transactions, settings } = useApp();
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'in' | 'out'>('all');
@@ -280,7 +286,7 @@ export const Transactions = () => {
           <div className="hidden md:block flex-1 min-h-0 overflow-auto max-h-[70dvh] lg:max-h-none">
             <table className="w-full min-w-[760px] text-xs border-separate border-spacing-0">
               {/* A faixa do dia gruda logo abaixo do cabeçalho: mede a altura real (muda com fonte/zoom) */}
-              <thead ref={el => { if (el) setHeadH(el.offsetHeight); }} className="sticky top-0 z-10 bg-zinc-50 dark:bg-zinc-900">
+              <thead ref={measureHead} className="sticky top-0 z-10 bg-zinc-50 dark:bg-zinc-900">
                 <tr className="text-left">
                   <th scope="col" className={`${th} w-12 text-right`}>#</th>
                   <th scope="col" className={`${th} w-16`}>Hora</th>

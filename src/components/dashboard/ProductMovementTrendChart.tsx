@@ -115,30 +115,35 @@ export const ProductMovementTrendChart: React.FC<ProductMovementTrendChartProps>
     }
   };
 
-  // Compute exact movement series for the selected timeframe (default 7 days)
+  // Compute exact movement series for the selected timeframe (default 7 days) in a single O(N) pass
   const trendData = useMemo(() => {
     const daysCount = daysRange;
+    const byDay = new Map<string, { entradas: number; saidas: number }>();
+    for (const t of transactions || []) {
+      const tDate = parseDate(t.timestamp);
+      if (!tDate) continue;
+      const key = tDate.toDateString();
+      let bucket = byDay.get(key);
+      if (!bucket) {
+        bucket = { entradas: 0, saidas: 0 };
+        byDay.set(key, bucket);
+      }
+      if (t.type === 'in') bucket.entradas += t.quantity || 0;
+      else if (t.type === 'out') bucket.saidas += t.quantity || 0;
+    }
+
     return Array.from({ length: daysCount }, (_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - (daysCount - 1 - i));
-      
+
       const dayTargetStr = d.toDateString();
       const dateLabel = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
       const weekdayShort = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
       const fullDate = d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
 
-      const dayTxs = (transactions || []).filter(t => {
-        const tDate = parseDate(t.timestamp);
-        return tDate ? tDate.toDateString() === dayTargetStr : false;
-      });
-
-      const entradas = dayTxs
-        .filter(t => t.type === 'in')
-        .reduce((acc, t) => acc + (t.quantity || 0), 0);
-
-      const saidas = dayTxs
-        .filter(t => t.type === 'out')
-        .reduce((acc, t) => acc + (t.quantity || 0), 0);
+      const bucket = byDay.get(dayTargetStr);
+      const entradas = bucket?.entradas ?? 0;
+      const saidas = bucket?.saidas ?? 0;
 
       return {
         date: dateLabel,
