@@ -19,7 +19,7 @@ export default defineConfig(() => {
           // Vendors em chunks estáveis: o navegador mantém em cache entre deploys
           // e só baixa de novo o código do app que mudou.
           manualChunks: {
-            react: ['react', 'react-dom', 'react-router-dom'],
+            react: ['react', 'react-dom', 'react-dom/client', 'react-router-dom'],
             firebase: ['firebase/app', 'firebase/auth'],
             motion: ['motion'],
             charts: ['recharts'],

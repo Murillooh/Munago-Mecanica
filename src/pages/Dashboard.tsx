@@ -42,17 +42,29 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { toast } from 'sonner';
-import { ProductMovementTrendChart } from '../components/dashboard/ProductMovementTrendChart';
-import { OSRevenueChart } from '../components/dashboard/OSRevenueChart';
 import { RevenueSplitCard } from '../components/dashboard/RevenueSplitCard';
 import { TopConsumedParts } from '../components/dashboard/TopConsumedParts';
-import { CategoryDonut } from '../components/dashboard/CategoryDonut';
 import { StockCoverage } from '../components/dashboard/StockCoverage';
 import { Sparkline } from '../components/dashboard/Sparkline';
 import { HeroStat, PageHero, heroBtn, heroBtnPrimary } from '../components/PageHero';
 import { iconBadge, isBilledOS, osAmount, osBilledDate, startOfDayAgo, DAY_MS } from '../components/dashboard/utils';
 import { authFetch } from '../lib/api';
-import { ServiceOrders } from './ServiceOrders';
+
+const ProductMovementTrendChart = React.lazy(() => import('../components/dashboard/ProductMovementTrendChart').then(m => ({ default: m.ProductMovementTrendChart })));
+const OSRevenueChart = React.lazy(() => import('../components/dashboard/OSRevenueChart').then(m => ({ default: m.OSRevenueChart })));
+const CategoryDonut = React.lazy(() => import('../components/dashboard/CategoryDonut').then(m => ({ default: m.CategoryDonut })));
+const ServiceOrdersDialog = React.lazy(() => import('./ServiceOrders').then(m => ({ default: m.ServiceOrders })));
+
+const ChartSkeleton = () => (
+  <div className="h-full min-h-[280px] flex-1 p-5 bg-white dark:bg-zinc-900/90 rounded-xl border border-zinc-200/70 dark:border-zinc-800/80 shadow-xs animate-pulse flex flex-col justify-between">
+    <div className="space-y-2">
+      <div className="h-5 w-44 rounded bg-zinc-200 dark:bg-zinc-800" />
+      <div className="h-3 w-64 rounded bg-zinc-200/70 dark:bg-zinc-800/70" />
+    </div>
+    <div className="my-4 h-44 rounded-lg bg-zinc-100 dark:bg-zinc-800/50" />
+    <div className="h-3 w-36 rounded bg-zinc-200/70 dark:bg-zinc-800/70" />
+  </div>
+);
 
 interface DashboardProps {
   onSeeAllLowStock: () => void;
@@ -716,11 +728,13 @@ export const Dashboard = ({
         >
           {/* BENTO 4: VISUALIZAÇÃO DE TENDÊNCIA DE ENTRADAS E SAÍDAS (RECHARTS) - col-span-12 xl:col-span-8 */}
           <div className="col-span-12 xl:col-span-8 flex flex-col">
-            <ProductMovementTrendChart 
-              transactions={transactions || []} 
-              onSeeAllHistory={onSeeAllHistory}
-              defaultDays={7}
-            />
+            <React.Suspense fallback={<ChartSkeleton />}>
+              <ProductMovementTrendChart 
+                transactions={transactions || []} 
+                onSeeAllHistory={onSeeAllHistory}
+                defaultDays={7}
+              />
+            </React.Suspense>
           </div>
 
           {/* BENTO 5: PÁTIO DE ORDENS DE SERVIÇO */}
@@ -820,7 +834,9 @@ export const Dashboard = ({
           className={`grid grid-cols-1 xl:grid-cols-12 gap-4 rounded-xl transition-[box-shadow,background-color] duration-700 p-1.5 ${sectionHighlight('widget-section-revenue')}`}
         >
           <div className="col-span-12 xl:col-span-8 flex flex-col">
-            <OSRevenueChart serviceOrders={serviceOrders || []} darkMode={darkMode} onOpenOS={canManageOS ? onNewOS : undefined} />
+            <React.Suspense fallback={<ChartSkeleton />}>
+              <OSRevenueChart serviceOrders={serviceOrders || []} darkMode={darkMode} onOpenOS={canManageOS ? onNewOS : undefined} />
+            </React.Suspense>
           </div>
           <div className="col-span-12 xl:col-span-4 flex flex-col">
             <TopConsumedParts transactions={transactions || []} products={products || []} onSeeAllHistory={onSeeAllHistory} />
@@ -943,7 +959,9 @@ export const Dashboard = ({
 
           {/* BENTO 7: VALOR POR CATEGORIA (ROSCA) - col-span-12 xl:col-span-4 */}
           <div className="col-span-12 xl:col-span-4 flex flex-col">
-            <CategoryDonut products={products || []} darkMode={darkMode} />
+            <React.Suspense fallback={<ChartSkeleton />}>
+              <CategoryDonut products={products || []} darkMode={darkMode} />
+            </React.Suspense>
           </div>
         </div>
 
@@ -1042,7 +1060,11 @@ export const Dashboard = ({
       </div>
 
       {/* Ficha da OS aberta aqui mesmo, sem sair do painel */}
-      {osDialog && <ServiceOrders asDialog={{ os: osDialog.os, onClose: () => setOsDialog(null) }} />}
+      {osDialog && (
+        <React.Suspense fallback={null}>
+          <ServiceOrdersDialog asDialog={{ os: osDialog.os, onClose: () => setOsDialog(null) }} />
+        </React.Suspense>
+      )}
 
       {/* AI Diagnostic Slide-out Drawer / Modal */}
       <AnimatePresence>

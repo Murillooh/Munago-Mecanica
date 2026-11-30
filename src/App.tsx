@@ -36,13 +36,26 @@ import { authActionParams } from './lib/auth';
 const MotoCheckins = lazy(() => import('./pages/MotoCheckins').then(m => ({ default: m.MotoCheckins })));
 const AdminPanel = lazy(() => import('./pages/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
-/** Baixa as telas em segundo plano logo depois de entrar: trocar de aba fica instantâneo, sem spinner. */
-const prefetchPages = () => [
-  () => import('./components/AIAssistant'), () => import('./pages/Inventory'), () => import('./pages/ServiceOrders'),
+/** Baixa as telas em segundo plano uma a uma quando o navegador fica ocioso: trocar de aba fica instantâneo sem disputar rede com a carga inicial. */
+const PAGE_LOADERS = [
+  () => import('./pages/Inventory'), () => import('./pages/MotoCheckins'), () => import('./pages/ServiceOrders'),
   () => import('./pages/Services'), () => import('./pages/Transactions'), () => import('./pages/Notifications'),
   () => import('./pages/Settings'), () => import('./pages/Users'), () => import('./pages/AdminPanel'),
-  () => import('./pages/MotoCheckins'),
-].forEach(load => load().catch(() => {}));
+  () => import('./components/AIAssistant'),
+];
+
+const prefetchPages = () => {
+  const schedule = typeof window !== 'undefined' && 'requestIdleCallback' in window
+    ? (fn: () => void) => (window as any).requestIdleCallback(fn, { timeout: 2000 })
+    : (fn: () => void) => setTimeout(fn, 250);
+  let i = 0;
+  const next = () => {
+    if (i >= PAGE_LOADERS.length) return;
+    const load = PAGE_LOADERS[i++];
+    load().catch(() => {}).finally(() => schedule(next));
+  };
+  schedule(next);
+};
 
 const PageFallback = () => (
   <div className="w-full space-y-5 animate-pulse" role="status" aria-live="polite">
