@@ -673,9 +673,23 @@ export const AppProvider = ({ children }: { children: any }) => {
   };
 
   const markNotificationAsRead = async (id: string) => {
+    // Optimistic update: marca como lida imediatamente na tela; desfaz se o servidor falhar.
+    let wasUnread = false;
+    setNotifications(prev => prev.map(n => {
+      if (n.id === id && !n.read) {
+        wasUnread = true;
+        return { ...n, read: true };
+      }
+      return n;
+    }));
+    unreadIdsRef.current?.delete(id);
     try {
       await apiPatch(`/notifications/${id}/read`, {});
     } catch (error) {
+      if (wasUnread) {
+        setNotifications(prev => prev.map(n => (n.id === id ? { ...n, read: false } : n)));
+        unreadIdsRef.current?.add(id);
+      }
       handleApiError(error);
     }
   };

@@ -240,12 +240,14 @@ export function createOutsourcedMaintenanceRouter({ db, bus }: ApiDeps) {
   async function buildItems(tx: Tx, req: Request, workshopId: string, items: z.infer<typeof itemInput>[]) {
     const partIds = items.map((i) => i.partId).filter((x): x is string => !!x);
     const serviceIds = items.map((i) => i.servicePriceId).filter((x): x is string => !!x);
-    const parts = partIds.length
-      ? await tx.select().from(partnerParts).where(and(eq(partnerParts.workspaceId, ws(req)), inArray(partnerParts.id, partIds)))
-      : [];
-    const services = serviceIds.length
-      ? await tx.select().from(partnerServicePrices).where(and(eq(partnerServicePrices.workshopId, workshopId), inArray(partnerServicePrices.id, serviceIds)))
-      : [];
+    const [parts, services] = await Promise.all([
+      partIds.length
+        ? tx.select().from(partnerParts).where(and(eq(partnerParts.workspaceId, ws(req)), inArray(partnerParts.id, partIds)))
+        : Promise.resolve([]),
+      serviceIds.length
+        ? tx.select().from(partnerServicePrices).where(and(eq(partnerServicePrices.workshopId, workshopId), inArray(partnerServicePrices.id, serviceIds)))
+        : Promise.resolve([]),
+    ]);
     return items.map((i) => {
       const part = i.partId ? parts.find((p) => p.id === i.partId) : undefined;
       const service = i.servicePriceId ? services.find((s) => s.id === i.servicePriceId) : undefined;
@@ -291,9 +293,11 @@ export function createOutsourcedMaintenanceRouter({ db, bus }: ApiDeps) {
   }
 
   async function loadOrder(req: Request, id: string) {
-    const [order] = await db.select().from(outsourcedOrders).where(orderWhere(req, id));
+    const [[order], items] = await Promise.all([
+      db.select().from(outsourcedOrders).where(orderWhere(req, id)),
+      db.select().from(outsourcedOrderItems).where(eq(outsourcedOrderItems.orderId, id)),
+    ]);
     if (!order) throw new ApiError(404, 'NOT_FOUND', 'OS não encontrada.');
-    const items = await db.select().from(outsourcedOrderItems).where(eq(outsourcedOrderItems.orderId, id));
     return { ...order, items };
   }
 
@@ -372,8 +376,11 @@ export function createOutsourcedMaintenanceRouter({ db, bus }: ApiDeps) {
     const conds: SQL[] = [eq(outsourcedOrders.workspaceId, ws(req))];
     if (f.inicio) conds.push(gte(outsourcedOrders.enteredAt, f.inicio));
     if (f.fim) conds.push(lte(outsourcedOrders.enteredAt, f.fim));
-    const orders = await db.select().from(outsourcedOrders).where(and(...conds));
-    res.json(computeIndicators(orders, (await settingsOf(ws(req))).netDailyRentalValue));
+    const [orders, cfg] = await Promise.all([
+      db.select().from(outsourcedOrders).where(and(...conds)),
+      settingsOf(ws(req)),
+    ]);
+    res.json(computeIndicators(orders, cfg.netDailyRentalValue));
   }));
 
   return r;

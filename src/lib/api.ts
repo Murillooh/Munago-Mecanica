@@ -59,7 +59,8 @@ export const apiGet = <T>(p: string): Promise<T> => {
   inFlightGets.set(key, req);
   return req;
 };
-export const apiPost = <T>(p: string, body?: unknown) => api<T>(p, { method: 'POST', body: JSON.stringify(body ?? {}) });
+export const apiPost = <T>(p: string, body?: unknown, init?: RequestInit) =>
+  api<T>(p, { ...init, method: 'POST', body: JSON.stringify(body ?? {}) });
 export const apiPatch = <T>(p: string, body: unknown) => api<T>(p, { method: 'PATCH', body: JSON.stringify(body) });
 export const apiPut = <T>(p: string, body: unknown) => api<T>(p, { method: 'PUT', body: JSON.stringify(body) });
 export const apiDelete = (p: string, body?: unknown) =>

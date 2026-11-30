@@ -57,7 +57,7 @@ export function createProductsRouter({ db, bus }: ApiDeps) {
 
   r.post('/products/bulk', requirePermission('canManageInventory'), asyncHandler(async (req, res) => {
     const list = z.array(productInput).min(1).max(1000).parse(req.body);
-    for (const p of list) await assertQuantityAllowed(ws(req), p.quantity);
+    if (list.some((p) => p.quantity < 0)) await assertQuantityAllowed(ws(req), -1);
     const rows = await db.insert(products).values(list.map((p) => ({ id: newId(), workspaceId: ws(req), ...p }))).returning();
     bus.emitChange(ws(req), 'products');
     res.status(201).json(rows);

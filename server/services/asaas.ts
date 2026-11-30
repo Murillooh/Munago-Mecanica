@@ -30,11 +30,20 @@ export function createAsaasGateway(apiKey: string, env: string): PaymentGateway 
   const base = env === 'production' ? BASE_URL.production : BASE_URL.sandbox;
 
   async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const res = await fetch(base + path, {
-      method,
-      headers: { access_token: apiKey, 'Content-Type': 'application/json', 'User-Agent': 'munago-mecanica' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    let res: Response;
+    try {
+      res = await fetch(base + path, {
+        method,
+        headers: { access_token: apiKey, 'Content-Type': 'application/json', 'User-Agent': 'munago-mecanica' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch (err) {
+      if ((err as Error)?.name === 'TimeoutError' || (err as Error)?.name === 'AbortError') {
+        throw new ApiError(504, 'PAYMENT_GATEWAY_TIMEOUT', 'O Asaas demorou demais para responder. Tente novamente.');
+      }
+      throw err;
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       // Mensagem do Asaas (ex.: CPF inválido) é útil para quem está cobrando; 5xx vira erro genérico.

@@ -271,12 +271,20 @@ export const MotoOSDetail: React.FC<{ os: MotoOS; onClose: () => void; onChanged
     setEstimate(null);
     const list = estimateKey ? (JSON.parse(estimateKey) as [string, string][]) : [];
     if (!list.length) return;
+    const ctrl = new AbortController();
     const t = setTimeout(() => {
-      apiPost<{ minutes: number; known: number; total: number }>('/moto-checkins/estimate', {
-        items: list.map(([code, description]) => ({ code, description, quantity: 1 })),
-      }).then(setEstimate).catch(() => {});
-    }, 400);
-    return () => clearTimeout(t);
+      apiPost<{ minutes: number; known: number; total: number }>(
+        '/moto-checkins/estimate',
+        { items: list.map(([code, description]) => ({ code, description, quantity: 1 })) },
+        { signal: ctrl.signal },
+      )
+        .then(res => { if (!ctrl.signal.aborted) setEstimate(res); })
+        .catch(() => {});
+    }, 300);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
   }, [estimateKey]);
   const [available, setAvailable] = useState<boolean[]>(() => os.items.map(i => i.available ?? false));
   useEffect(() => { setAvailable(os.items.map(i => i.available ?? false)); setNote(''); }, [os.id, os.status, os.items]);

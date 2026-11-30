@@ -21,6 +21,7 @@ export const createBackupFile = async (accessToken: string, fileName: string, co
       Authorization: `Bearer ${accessToken}`,
     },
     body: form,
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (!response.ok) {
@@ -35,6 +36,7 @@ export const createBackupFile = async (accessToken: string, fileName: string, co
 export const getFileContent = async (accessToken: string, fileId: string): Promise<string> => {
   const response = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
     headers: { Authorization: `Bearer ${accessToken}` },
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (!response.ok) {
@@ -49,6 +51,7 @@ export const listBackups = async (accessToken: string): Promise<DriveFile[]> => 
     'https://www.googleapis.com/drive/v3/files?q=name contains "backup_estoque_" and trashed = false&fields=files(id, name, mimeType)',
     {
       headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(15_000),
     }
   );
 
