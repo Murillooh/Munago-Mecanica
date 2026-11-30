@@ -627,8 +627,6 @@ export const AppProvider = ({ children }: { children: any }) => {
       workspaces: async () => setWorkspaces(await apiGet<Workspace[]>('/workspaces')),
       users: async () => {
         if (canManageUsers) setAllUsers((await apiGet<ApiUser[]>('/users')).map(toProfile));
-        // Admin pode ter mudado meu cargo/permissões.
-        await loadSession();
       },
     };
 
@@ -639,6 +637,10 @@ export const AppProvider = ({ children }: { children: any }) => {
       .map(([, load]) => load().catch((e) => handleApiError(e)));
     Promise.allSettled(initial).then(() => setDataLoaded(true));
     return subscribeChanges((resource) => {
+      if (resource === 'users') {
+        // Admin pode ter mudado meu cargo/permissões em tempo real.
+        loadSession().catch((e) => handleApiError(e));
+      }
       if (active(resource)) loaders[resource]?.().catch((e) => handleApiError(e));
     });
   }, [isApproved, canManageUsers, canSeeNotifications, isSuperAdmin, loadSession, noBase]);

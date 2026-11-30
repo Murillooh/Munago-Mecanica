@@ -45,8 +45,28 @@ const prefetchPages = () => [
 ].forEach(load => load().catch(() => {}));
 
 const PageFallback = () => (
-  <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
-    <Loader2 size={24} className="animate-spin text-zinc-400" />
+  <div className="w-full space-y-5 animate-pulse" role="status" aria-live="polite">
+    <div className="rounded-2xl bg-zinc-200/70 dark:bg-zinc-900/80 p-5 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-2">
+          <div className="h-6 w-48 rounded-lg bg-zinc-300/80 dark:bg-zinc-800" />
+          <div className="h-3.5 w-72 rounded-md bg-zinc-300/60 dark:bg-zinc-800/70" />
+        </div>
+        <div className="flex gap-2">
+          <div className="h-9 w-28 rounded-xl bg-zinc-300/70 dark:bg-zinc-800" />
+          <div className="h-9 w-28 rounded-xl bg-zinc-300/70 dark:bg-zinc-800" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[0, 1, 2, 3].map(i => (
+          <div key={i} className="h-24 rounded-xl bg-zinc-300/60 dark:bg-zinc-800/70" />
+        ))}
+      </div>
+    </div>
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="lg:col-span-2 h-72 rounded-xl bg-zinc-200/60 dark:bg-zinc-900/70" />
+      <div className="h-72 rounded-xl bg-zinc-200/60 dark:bg-zinc-900/70" />
+    </div>
     <span className="sr-only">Carregando...</span>
   </div>
 );
@@ -216,7 +236,7 @@ const ReadySignal: React.FC<{ onReady: () => void }> = ({ onReady }) => {
   return null;
 };
 
-const PRELOAD_MIN_MS = 2200;
+const PRELOAD_MIN_MS = 200;
 const PRELOAD_MAX_MS = 12000;
 
 /**

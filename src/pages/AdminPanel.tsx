@@ -195,8 +195,10 @@ export const AdminPanel = () => {
       </PageHero>
 
       {!data && loading ? (
-        <div className="flex min-h-[40vh] items-center justify-center" role="status">
-          <Loader2 size={24} className="animate-spin text-zinc-400" aria-hidden="true" />
+        <div className="space-y-2.5 animate-pulse" role="status">
+          {[0, 1, 2].map(i => (
+            <div key={i} className="h-20 rounded-xl border border-zinc-200/80 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900" />
+          ))}
           <span className="sr-only">Carregando…</span>
         </div>
       ) : data && (

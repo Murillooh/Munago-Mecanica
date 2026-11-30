@@ -47,7 +47,18 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
-export const apiGet = <T>(p: string) => api<T>(p);
+const inFlightGets = new Map<string, Promise<unknown>>();
+
+export const apiGet = <T>(p: string): Promise<T> => {
+  const key = `${getActiveWorkspace() ?? ''}:${p}`;
+  const existing = inFlightGets.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+  const req = api<T>(p).finally(() => {
+    if (inFlightGets.get(key) === req) inFlightGets.delete(key);
+  });
+  inFlightGets.set(key, req);
+  return req;
+};
 export const apiPost = <T>(p: string, body?: unknown) => api<T>(p, { method: 'POST', body: JSON.stringify(body ?? {}) });
 export const apiPatch = <T>(p: string, body: unknown) => api<T>(p, { method: 'PATCH', body: JSON.stringify(body) });
 export const apiPut = <T>(p: string, body: unknown) => api<T>(p, { method: 'PUT', body: JSON.stringify(body) });

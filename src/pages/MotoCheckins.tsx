@@ -212,7 +212,17 @@ export const MotoCheckins = () => {
           </div>
         </div>
         {list === null ? (
-          <div className="flex justify-center py-12"><Loader2 className="animate-spin text-zinc-400" aria-label="Carregando" /></div>
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800 animate-pulse" role="status" aria-label="Carregando">
+            {[0, 1, 2, 3].map(i => (
+              <div key={i} className="flex items-center justify-between gap-3 px-4 py-3.5">
+                <div className="space-y-2 flex-1">
+                  <div className="h-4 w-44 rounded bg-zinc-200 dark:bg-zinc-800" />
+                  <div className="h-3 w-64 rounded bg-zinc-200/70 dark:bg-zinc-800/70" />
+                </div>
+                <div className="h-5 w-24 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+              </div>
+            ))}
+          </div>
         ) : shown.length === 0 ? (
           <p className="py-12 text-center text-sm text-zinc-500">{filter === 'fila' ? 'Nada esperando você agora.' : list.length === 0 ? 'Nenhuma moto registrada ainda. Toque em "Registrar entrada" quando uma moto chegar.' : 'Nenhuma OS neste filtro.'}</p>
         ) : view === 'grid' ? (
