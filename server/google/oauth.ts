@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { google, type Auth } from 'googleapis';
+import { OAuth2Client, type Credentials } from 'google-auth-library';
 import { googleConnections } from '../db/schema.js';
 import type { DB } from '../db/client.js';
 import { ApiError } from '../middleware/errorHandler.js';
@@ -21,7 +21,7 @@ export interface GoogleOAuthConfig {
   clientSecret?: string;
   redirectUri: string;
   /** Testes injetam um cliente falso. */
-  makeClient?: () => Pick<Auth.OAuth2Client, 'generateAuthUrl' | 'getToken' | 'setCredentials' | 'refreshAccessToken' | 'revokeToken'>;
+  makeClient?: () => Pick<OAuth2Client, 'generateAuthUrl' | 'getToken' | 'setCredentials' | 'refreshAccessToken' | 'revokeToken'>;
 }
 
 const b64url = (b: Buffer) => b.toString('base64url');
@@ -103,31 +103,31 @@ export function createGoogleOAuth(cfg: GoogleOAuthConfig) {
   const secret = cfg.clientSecret ?? 'unconfigured';
   const stateKey = deriveKey(secret, 'state');
   const tokenKey = deriveKey(secret, 'tokens');
-  const makeClient = cfg.makeClient ?? (() => new google.auth.OAuth2(cfg.clientId, cfg.clientSecret, cfg.redirectUri));
+  const makeClient = cfg.makeClient ?? (() => new OAuth2Client(cfg.clientId, cfg.clientSecret, cfg.redirectUri));
 
   const assertConfigured = () => {
     if (!configured) throw new ApiError(503, 'GOOGLE_NOT_CONFIGURED', 'Login com Google não configurado no servidor.');
   };
 
-  async function load(userId: string): Promise<Auth.Credentials | null> {
+  async function load(userId: string): Promise<Credentials | null> {
     const [row] = await cfg.db.select().from(googleConnections).where(eq(googleConnections.userId, userId));
     if (!row) return null;
     try {
-      return decryptJson<Auth.Credentials>(tokenKey, row.tokens);
+      return decryptJson<Credentials>(tokenKey, row.tokens);
     } catch {
       // Secret trocado ou dado corrompido: trata como desconectado.
       return null;
     }
   }
 
-  async function save(userId: string, tokens: Auth.Credentials) {
+  async function save(userId: string, tokens: Credentials) {
     const enc = encryptJson(tokenKey, tokens);
     await cfg.db.insert(googleConnections).values({ userId, tokens: enc, scope: tokens.scope ?? null })
       .onConflictDoUpdate({ target: googleConnections.userId, set: { tokens: enc, scope: tokens.scope ?? null, updatedAt: new Date() } });
   }
 
   /** Credenciais válidas (renovadas se preciso) ou null se o usuário não conectou o Google. */
-  async function freshCredentials(userId: string): Promise<Auth.Credentials | null> {
+  async function freshCredentials(userId: string): Promise<Credentials | null> {
     const tokens = await load(userId);
     if (!tokens) return null;
     if (tokens.access_token && (tokens.expiry_date ?? 0) > Date.now() + REFRESH_MARGIN_MS) return tokens;
@@ -193,7 +193,7 @@ export function createGoogleOAuth(cfg: GoogleOAuthConfig) {
     async client(userId: string) {
       const c = await freshCredentials(userId);
       if (!c) return null;
-      const client = new google.auth.OAuth2(cfg.clientId, cfg.clientSecret, cfg.redirectUri);
+      const client = new OAuth2Client(cfg.clientId, cfg.clientSecret, cfg.redirectUri);
       client.setCredentials(c);
       return client;
     },
