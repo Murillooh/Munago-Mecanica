@@ -178,11 +178,10 @@ export function createGoogleOAuth(cfg: GoogleOAuthConfig) {
     },
 
     async status(userId: string) {
-      const [row] = await cfg.db.select({ scope: googleConnections.scope }).from(googleConnections)
-        .where(eq(googleConnections.userId, userId));
+      const creds = await load(userId);
       // E-mail da conta Google conectada, para a tela mostrar qual conta está ligada.
-      const email = row ? emailFromIdToken((await load(userId))?.id_token) : null;
-      return { connected: Boolean(row), email };
+      const email = creds ? emailFromIdToken(creds.id_token) : null;
+      return { connected: Boolean(creds), email };
     },
 
     async accessToken(userId: string) {

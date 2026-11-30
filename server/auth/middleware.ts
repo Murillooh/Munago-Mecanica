@@ -84,41 +84,45 @@ export function authMiddleware(opts: { db: DB; verifier: TokenVerifier; bootstra
     }
 
     try {
-      const result = await opts.db.transaction(async (tx) => {
-        const [bySub] = await tx.select().from(users).where(eq(users.id, claims.sub));
-        if (bySub) return { user: bySub };
+      // Fast-path: 99%+ das requisições são de usuário já cadastrado pelo próprio sub (evita BEGIN/COMMIT em toda chamada).
+      const [fastUser] = await opts.db.select().from(users).where(eq(users.id, claims.sub));
+      const result = fastUser
+        ? { user: fastUser }
+        : await opts.db.transaction(async (tx) => {
+            const [bySub] = await tx.select().from(users).where(eq(users.id, claims.sub));
+            if (bySub) return { user: bySub };
 
-        const [byEmail] = email
-          ? await tx.select().from(users).where(sql`lower(${users.email}) = ${email}`)
-          : [];
-        if (byEmail) {
-          // Mesma pessoa por outro login (contas criadas pelo admin ganham id provisório,
-          // ou usuário migrado): o id interno não muda, para não quebrar o histórico.
-          return { user: byEmail };
-        }
+            const [byEmail] = email
+              ? await tx.select().from(users).where(sql`lower(${users.email}) = ${email}`)
+              : [];
+            if (byEmail) {
+              // Mesma pessoa por outro login (contas criadas pelo admin ganham id provisório,
+              // ou usuário migrado): o id interno não muda, para não quebrar o histórico.
+              return { user: byEmail };
+            }
 
-        // Admin geral: só o usuário, sem Base própria. Abre qualquer Base pelo seletor.
-        if (emailVerified && admins.has(email)) {
-          const [created] = await tx.insert(users).values({
-            id: claims.sub, workspaceId: UNASSIGNED_WORKSPACE, email, name,
-            role: 'admin', status: 'approved', permissions: ROLE_PERMISSIONS.admin,
-          }).returning();
-          return { user: created };
-        }
+            // Admin geral: só o usuário, sem Base própria. Abre qualquer Base pelo seletor.
+            if (emailVerified && admins.has(email)) {
+              const [created] = await tx.insert(users).values({
+                id: claims.sub, workspaceId: UNASSIGNED_WORKSPACE, email, name,
+                role: 'admin', status: 'approved', permissions: ROLE_PERMISSIONS.admin,
+              }).returning();
+              return { user: created };
+            }
 
-        // Demais cadastros: aguardam um admin colocá-los numa oficina (rotas /signups).
-        // Viewer, não admin: admin pendente passaria pelo requireLogin.
-        const [created] = await tx.insert(users).values({
-          id: claims.sub,
-          workspaceId: UNASSIGNED_WORKSPACE,
-          email,
-          name,
-          role: 'viewer',
-          status: 'pending',
-          permissions: ROLE_PERMISSIONS.viewer,
-        }).returning();
-        return { user: created };
-      });
+            // Demais cadastros: aguardam um admin colocá-los numa oficina (rotas /signups).
+            // Viewer, não admin: admin pendente passaria pelo requireLogin.
+            const [created] = await tx.insert(users).values({
+              id: claims.sub,
+              workspaceId: UNASSIGNED_WORKSPACE,
+              email,
+              name,
+              role: 'viewer',
+              status: 'pending',
+              permissions: ROLE_PERMISSIONS.viewer,
+            }).returning();
+            return { user: created };
+          });
 
       // Foto do Google: grava quando chega uma nova (só https; login por senha não traz picture).
       const picture = typeof claims.picture === 'string' && claims.picture.startsWith('https://') ? claims.picture : null;
@@ -137,13 +141,15 @@ export function authMiddleware(opts: { db: DB; verifier: TokenVerifier; bootstra
 
       // Admin geral opera em qualquer oficina; os demais, só nas liberadas para eles (ex.: CS nas externas).
       const requested = req.headers[WORKSPACE_HEADER];
+      let resolvedExternal: boolean | undefined;
       if (typeof requested === 'string' && requested && requested !== req.workspaceId) {
         if (isSuperAdmin) {
           const [ws] = requested === UNASSIGNED_WORKSPACE
             ? []
-            : await opts.db.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.id, requested));
+            : await opts.db.select({ id: workspaces.id, external: workspaces.external }).from(workspaces).where(eq(workspaces.id, requested));
           if (!ws) return res.status(404).json({ error: 'Oficina não encontrada.', code: 'WORKSPACE_NOT_FOUND' });
           req.workspaceId = ws.id;
+          resolvedExternal = ws.external;
         } else if (result.user.status === 'approved') {
           // Sem liberação (ou liberação retirada), o pedido é ignorado: continua na própria Base.
           const [granted] = await opts.db.select({ id: workspaceAccess.workspaceId }).from(workspaceAccess)
@@ -151,9 +157,16 @@ export function authMiddleware(opts: { db: DB; verifier: TokenVerifier; bootstra
           if (granted) req.workspaceId = granted.id;
         }
       }
-      const [active] = await opts.db.select({ external: workspaces.external }).from(workspaces).where(eq(workspaces.id, req.workspaceId));
-      req.user.externalBase = !!active?.external;
-      req.user.partnerStaff = !!active?.external && req.workspaceId === result.user.workspaceId;
+      if (resolvedExternal === undefined) {
+        if (req.workspaceId === UNASSIGNED_WORKSPACE) {
+          resolvedExternal = false;
+        } else {
+          const [active] = await opts.db.select({ external: workspaces.external }).from(workspaces).where(eq(workspaces.id, req.workspaceId));
+          resolvedExternal = !!active?.external;
+        }
+      }
+      req.user.externalBase = resolvedExternal;
+      req.user.partnerStaff = resolvedExternal && req.workspaceId === result.user.workspaceId;
       next();
     } catch (e) {
       next(e);
