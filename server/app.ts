@@ -166,6 +166,18 @@ export function createApp() {
   });
 
   app.use("/api", globalLimiter);
+  // Rastreia requisições lentas (> 500 ms) no log estruturado (ignora streams SSE contínuos).
+  app.use("/api", (req, res, next) => {
+    const start = performance.now();
+    res.on("finish", () => {
+      if (res.getHeader("Content-Type") === "text/event-stream") return;
+      const durationMs = Math.round((performance.now() - start) * 10) / 10;
+      if (durationMs > 500) {
+        logger.warn({ method: req.method, path: req.originalUrl, status: res.statusCode, durationMs }, "Slow API request (>500ms)");
+      }
+    });
+    next();
+  });
   // Imagens em data URL (produtos, categorias, logo) passam do limite padrão de 100kb.
   app.use(express.json({ limit: '2mb' }));
 
