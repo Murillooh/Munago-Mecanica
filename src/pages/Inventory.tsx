@@ -505,7 +505,7 @@ export const Inventory = () => {
                       <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 overflow-hidden flex-shrink-0 flex items-center justify-center">
                           {p.imageUrl ? (
-                            <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                            <img src={p.imageUrl} alt={p.name} loading="lazy" decoding="async" width={32} height={32} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                           ) : (
                             <Package size={14} className="text-zinc-400" />
                           )}

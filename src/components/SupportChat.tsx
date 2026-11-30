@@ -118,7 +118,7 @@ const ANA_IMG = '/ana.webp';
 
 const AnaAvatar: React.FC<{ size?: 'sm' | 'md' }> = ({ size = 'sm' }) => (
   <span className={`relative flex shrink-0 ${size === 'md' ? 'h-10 w-10' : 'h-7 w-7'}`} aria-hidden="true">
-    <img src={ANA_IMG} alt="" className={`h-full w-full rounded-full bg-sky-200 object-cover ${size === 'md' ? 'ring-2 ring-white/40' : ''}`} />
+    <img src={ANA_IMG} alt="" loading="lazy" decoding="async" width={size === 'md' ? 40 : 28} height={size === 'md' ? 40 : 28} className={`h-full w-full rounded-full bg-sky-200 object-cover ${size === 'md' ? 'ring-2 ring-white/40' : ''}`} />
     {size === 'md' && <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-blue-600 bg-emerald-400" />}
   </span>
 );
@@ -315,7 +315,7 @@ export const SupportChat: React.FC = () => {
             {/* Mini iPhone: moldura, ilha e a Ana como papel de parede */}
             <span className="relative flex h-[68px] w-11 rounded-[15px] bg-zinc-900 p-[3px] shadow-lg ring-1 ring-white/15 transition-transform group-hover:-translate-y-0.5 group-hover:scale-105">
               <span className="relative flex-1 overflow-hidden rounded-[12px] bg-blue-500">
-                <img src={ANA_IMG} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_20%]" />
+                <img src={ANA_IMG} alt="" loading="lazy" decoding="async" width={38} height={62} className="absolute inset-0 h-full w-full object-cover object-[50%_20%]" />
                 <span className="absolute left-1/2 top-1 h-1 w-3.5 -translate-x-1/2 rounded-full bg-black" />
                 <span className="absolute bottom-1 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-white/70" />
               </span>

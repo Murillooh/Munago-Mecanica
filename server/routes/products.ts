@@ -44,7 +44,9 @@ export function createProductsRouter({ db, bus }: ApiDeps) {
   const mine = (workspaceId: string, id: string) => and(eq(products.workspaceId, workspaceId), eq(products.id, id));
 
   r.get('/products', requirePermission(), asyncHandler(async (req, res) => {
-    res.json(await db.select().from(products).where(eq(products.workspaceId, ws(req))).orderBy(asc(products.name)));
+    const limit = z.coerce.number().int().min(1).max(10000).default(2000).parse(req.query.limit);
+    res.json(await db.select().from(products).where(eq(products.workspaceId, ws(req)))
+      .orderBy(asc(products.name)).limit(limit));
   }));
 
   r.post('/products', requirePermission('canManageInventory'), asyncHandler(async (req, res) => {

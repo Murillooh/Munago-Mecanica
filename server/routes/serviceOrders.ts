@@ -144,7 +144,9 @@ export function createServiceOrdersRouter({ db, bus, payments }: ApiDeps) {
   const mine = (workspaceId: string, id: string) => and(eq(serviceOrders.workspaceId, workspaceId), eq(serviceOrders.id, id));
 
   r.get('/service-orders', requirePermission(), asyncHandler(async (req, res) => {
-    res.json(await db.select().from(serviceOrders).where(eq(serviceOrders.workspaceId, ws(req))).orderBy(desc(serviceOrders.createdAt)));
+    const limit = z.coerce.number().int().min(1).max(5000).default(1000).parse(req.query.limit);
+    res.json(await db.select().from(serviceOrders).where(eq(serviceOrders.workspaceId, ws(req)))
+      .orderBy(desc(serviceOrders.createdAt)).limit(limit));
   }));
 
   r.post('/service-orders', requirePermission('canManageOS'), asyncHandler(async (req, res) => {
