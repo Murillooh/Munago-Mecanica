@@ -1061,7 +1061,7 @@ export const Dashboard = ({
       {/* AI Diagnostic Slide-out Drawer / Modal */}
       <AnimatePresence>
         {isDiagnosticOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-xs" role="dialog" aria-modal="true">
             <motion.div
               {...macZoomProps()}
               transition={macZoom}

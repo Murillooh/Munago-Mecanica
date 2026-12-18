@@ -509,6 +509,7 @@ export const AppProvider = ({ children }: { children: any }) => {
     setServices([]);
     setServiceOrders([]);
     setAllUsers([]);
+    setDataLoaded(false);
     unreadIdsRef.current = null;
   };
 
@@ -632,16 +633,22 @@ export const AppProvider = ({ children }: { children: any }) => {
 
     // Sem Base aberta (admin geral) não há dados de Base para carregar: só a lista de Bases.
     const active = (name: string) => !noBase || name === 'workspaces';
-    const initial = Object.entries(loaders)
-      .filter(([name]) => (name !== 'users' || canManageUsers) && active(name))
-      .map(([, load]) => load().catch((e) => handleApiError(e)));
+    // Só os dados visíveis na tela inicial seguram o Preloader; o restante carrega em paralelo sem atrasar a abertura.
+    const essentialKeys = new Set(noBase ? ['workspaces'] : ['settings', 'products', 'serviceOrders', 'transactions']);
+    const runLoader = ([, load]: [string, () => Promise<void>]) => load().catch((e) => handleApiError(e));
+    const entries = Object.entries(loaders).filter(([name]) => (name !== 'users' || canManageUsers) && active(name));
+    const essential = entries.filter(([name]) => essentialKeys.has(name)).map(runLoader);
+    const secondary = entries.filter(([name]) => !essentialKeys.has(name)).map(runLoader);
 
-    // Abre o SSE só depois da carga inicial para não disputar conexões/cold-start no login.
     let cancelled = false;
     let unsub: (() => void) | undefined;
-    Promise.allSettled(initial).then(() => {
+    // Libera o Preloader assim que os dados principais chegam (tela já preenchida).
+    Promise.allSettled(essential).then(() => {
+      if (!cancelled) setDataLoaded(true);
+    });
+    // Abre o SSE só depois da carga inicial para não disputar conexões/cold-start no login.
+    Promise.allSettled([...essential, ...secondary]).then(() => {
       if (cancelled) return;
-      setDataLoaded(true);
       unsub = subscribeChanges((resource) => {
         if (resource === 'users') {
           // Admin pode ter mudado meu cargo/permissões em tempo real.

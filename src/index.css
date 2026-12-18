@@ -18,7 +18,7 @@
 
 .dark {
   --background: #020617; /* slate-950: escuro profundo, sem o preto puro que cansa a vista */
-  --foreground: #f8fafc;
+  --foreground: #ffffff;
   color-scheme: dark;
 }
 
@@ -119,8 +119,34 @@
 .ios-glass svg.lucide { stroke-width: 1.75; }
 .ios-glass [aria-current="page"] svg.lucide { stroke-width: 2.25; }
 
-/* Textos secundários acima do contraste mínimo de leitura (4,5:1):
-   cinza-400 sobre branco dava ~2,6:1 e cinza-500 sobre o escuro ~3,9:1. Sobem um tom. */
+/* Bloqueia o scroll da página de fundo enquanto qualquer modal/diálogo estiver aberto (desktop e celular). */
+html:has([aria-modal="true"]),
+html:has(.fixed.inset-0:not(.sm\:inset-auto)),
+html:has([aria-modal="true"]) body,
+html:has(.fixed.inset-0:not(.sm\:inset-auto)) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+[aria-modal="true"],
+.fixed.inset-0:not(.sm\:inset-auto) {
+  overscroll-behavior: contain;
+}
+
+/* Textos secundários acima do contraste mínimo de leitura (4,5:1) no modo claro
+   e realce forte do branco no modo escuro (elimina o aspecto cinza/gelo apagado). */
 .ios-glass .text-zinc-400 { color: var(--color-zinc-500); }
-.dark .ios-glass .text-zinc-500 { color: var(--color-zinc-400); }
-.dark .ios-glass .text-zinc-400 { color: var(--color-zinc-400); }
+.dark :is(.dark\:text-zinc-100, .dark\:text-zinc-200, .dark\:text-slate-100, .dark\:text-slate-200) {
+  color: #ffffff;
+}
+.dark :is(.dark\:text-zinc-300, .dark\:text-slate-300) {
+  color: #f4f4f5;
+}
+.dark :is(.dark\:text-zinc-400, .dark\:text-zinc-500, .dark\:text-slate-400, .dark\:text-slate-500),
+.dark .ios-glass :is(.text-zinc-400, .text-zinc-500) {
+  color: #e4e4e7;
+}
+.dark :is(input, textarea)::placeholder {
+  color: #d4d4d8;
+  opacity: 1;
+}

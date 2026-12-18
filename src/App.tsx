@@ -16,9 +16,12 @@ import { toast, Toaster } from 'sonner';
 // Components
 import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
+import { MobileTopBar } from './components/layout/MobileTopBar';
+import { DesktopOnlyNotice } from './components/layout/DesktopOnlyNotice';
 import { PendingApproval } from './components/PendingApproval';
 import { Preloader } from './components/Preloader';
 import { SupportChat } from './components/SupportChat';
+import { useViewportMode } from './hooks/useViewportMode';
 
 // Pages: cada uma vira um chunk próprio, baixado só quando a aba é aberta.
 const AIAssistant = lazy(() => import('./components/AIAssistant'));
@@ -102,8 +105,12 @@ const AppContent: React.FC<{ onPageReady: () => void }> = ({ onPageReady }) => {
     noBase
   } = useApp();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const { isCompact, canInstall, triggerInstall } = useViewportMode();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const DESKTOP_ONLY_TABS = new Set(['settings', 'users', 'admin']);
+  const defaultOperationalTab = canViewReports ? 'dashboard' : 'checkin';
 
   useEffect(() => {
     // Visualizador antigo (sem perfil) só tem o painel.
@@ -129,6 +136,15 @@ const AppContent: React.FC<{ onPageReady: () => void }> = ({ onPageReady }) => {
   }, [isMonitorMode, setIsMonitorMode]);
 
   const renderContent = () => {
+    if (isCompact && DESKTOP_ONLY_TABS.has(activeTab)) {
+      return (
+        <DesktopOnlyNotice
+          tab={activeTab}
+          onGoBack={() => setActiveTab(defaultOperationalTab)}
+        />
+      );
+    }
+
     switch (activeTab) {
       case 'dashboard':
         return (
@@ -199,6 +215,16 @@ const AppContent: React.FC<{ onPageReady: () => void }> = ({ onPageReady }) => {
         )}
       </AnimatePresence>
 
+      {/* Barra superior estilo app nativo (apenas celular e tablet) */}
+      {!isMonitorMode && (
+        <MobileTopBar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          canInstall={canInstall}
+          onInstall={triggerInstall}
+        />
+      )}
+
       {/* Sidebar - completely hidden in Monitor Mode */}
       {!isMonitorMode && (
         <Sidebar 
@@ -214,8 +240,8 @@ const AppContent: React.FC<{ onPageReady: () => void }> = ({ onPageReady }) => {
         className={`transition-all duration-300 ${
           isMonitorMode 
             ? 'w-full min-h-dvh p-0 m-0 pb-6 lg:pl-0' 
-            // pb extra para a nova barra (h-16 ~64px + safe-area + margem)
-            : `pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0 pt-safe lg:pt-0 ${isCollapsed ? 'lg:pl-[4.25rem]' : 'lg:pl-64'}`
+            // pb extra para a barra inferior (h-16 ~64px + safe-area + margem); topo já coberto pela MobileTopBar
+            : `pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0 ${isCollapsed ? 'lg:pl-[4.25rem]' : 'lg:pl-64'}`
         }`}
       >
         <div className={`w-full overflow-x-clip ${isMonitorMode ? 'px-3 sm:px-6 lg:px-8 2xl:px-12 py-5 max-w-none' : 'px-3 sm:px-5 lg:px-8 2xl:px-10 py-3 sm:py-5 lg:py-6 max-w-none'}`}>
@@ -235,7 +261,12 @@ const AppContent: React.FC<{ onPageReady: () => void }> = ({ onPageReady }) => {
       </main>
 
       {!isMonitorMode && (
-        <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
+        <BottomNav
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          canInstall={canInstall}
+          onInstall={triggerInstall}
+        />
       )}
 
       <SupportChat />
@@ -249,21 +280,20 @@ const ReadySignal: React.FC<{ onReady: () => void }> = ({ onReady }) => {
   return null;
 };
 
-const PRELOAD_MIN_MS = 150;
-const PRELOAD_MAX_MS = 8000;
+const PRELOAD_MIN_MS = 200;
+const PRELOAD_MAX_MS = 6000;
 
 /**
- * O sistema monta por baixo do preload; ele sai (com fade) assim que a sessão inicial e o código
- * da tela estão prontos (sem prender o usuário esperando todas as tabelas ou fontes externas),
- * e nunca volta a cobrir a tela depois que o usuário já entrou no app.
+ * O sistema monta por baixo do preload; ele só sai (com fade) quando sessão, dados essenciais
+ * e código da página estão prontos, evitando que o usuário veja a tela vazia montando.
+ * PRELOAD_MAX_MS evita ficar preso em conexões muito lentas.
  */
 const RootApp = () => {
-  const { loading } = useApp();
+  const { loading, dataReady } = useApp();
   const location = useLocation();
   const [pageReady, setPageReady] = useState(false);
   const [minElapsed, setMinElapsed] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
   const onPageReady = React.useCallback(() => setPageReady(true), []);
 
   useEffect(() => {
@@ -272,10 +302,7 @@ const RootApp = () => {
     return () => { clearTimeout(min); clearTimeout(max); };
   }, []);
 
-  const ready = dismissed || timedOut || (!loading && pageReady && minElapsed);
-  useEffect(() => {
-    if (ready && !dismissed) setDismissed(true);
-  }, [ready, dismissed]);
+  const ready = timedOut || (!loading && dataReady && pageReady && minElapsed);
   // ?preload em desenvolvimento: segura a tela de carregamento para revisar o visual.
   const hold = import.meta.env.DEV && new URLSearchParams(location.search).has('preload');
 
@@ -284,7 +311,7 @@ const RootApp = () => {
       {!loading && <RootScreens onPageReady={onPageReady} />}
       <AnimatePresence>
         {(!ready || hold) && (
-          <motion.div key="preloader" initial={false} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: 'easeOut' }}>
+          <motion.div key="preloader" initial={false} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
             <Preloader />
           </motion.div>
         )}

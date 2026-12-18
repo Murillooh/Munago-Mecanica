@@ -1,9 +1,9 @@
-import jsPDF from 'jspdf';
+import jsPDF, { GState } from 'jspdf';
 import autoTable, { type CellInput, type RowInput, type UserOptions } from 'jspdf-autotable';
 import type { Product, ServiceOrder, Transaction } from '../context/AppContext';
 import {
   DAY_MS,
-  SERIES_LIGHT,
+  SERIES_DARK,
   isBilledOS,
   osAmount,
   osBilledDate,
@@ -12,31 +12,37 @@ import {
 } from '../components/dashboard/utils';
 
 // ---------------------------------------------------------------------------
-// Base visual compartilhada por todos os relatórios (A4 paisagem, mm)
+// Base visual compartilhada por todos os relatórios (A4, mm) — estilo Glassmorphism + cabeçalho azul
 // ---------------------------------------------------------------------------
 
 type RGB = [number, number, number];
 
 const C = {
-  text: [24, 24, 27] as RGB,
-  muted: [113, 113, 122] as RGB,
-  faint: [161, 161, 170] as RGB,
-  border: [228, 228, 231] as RGB,
-  track: [244, 244, 245] as RGB,
-  bg: [250, 250, 250] as RGB,
-  blue: [37, 99, 235] as RGB,
-  green: [5, 150, 105] as RGB,
-  red: [220, 38, 38] as RGB,
-  amber: [217, 119, 6] as RGB,
-  redBg: [254, 242, 242] as RGB,
-  redBorder: [254, 202, 202] as RGB,
-  navy: [11, 31, 58] as RGB,
-  navySoft: [22, 46, 80] as RGB,
-  navyLine: [44, 70, 108] as RGB,
-  navyMuted: [148, 163, 184] as RGB,
-  brand: [16, 163, 110] as RGB,
-  zebra: [246, 248, 251] as RGB,
-  cardBg: [248, 250, 252] as RGB,
+  pageBg: [19, 22, 30] as RGB,        // fundo meio preto claro (grafite escuro)
+  cardBg: [30, 36, 49] as RGB,        // base translúcida dos cartões/painéis de vidro
+  tableRow: [28, 33, 45] as RGB,      // linha base da tabela
+  zebra: [35, 42, 56] as RGB,         // linhas alternadas da tabela
+  groupBg: [43, 55, 78] as RGB,       // linhas de agrupamento (categoria / dia)
+  footBg: [27, 56, 114] as RGB,       // rodapé de totais das tabelas
+  bg: [30, 36, 49] as RGB,            // caixas de aviso
+  track: [52, 62, 82] as RGB,         // trilho de barras horizontais
+  border: [74, 88, 114] as RGB,       // divisórias e bordas sutis
+  heading: [255, 255, 255] as RGB,    // títulos e valores principais
+  text: [241, 245, 249] as RGB,       // texto principal de alta leitura
+  muted: [203, 213, 225] as RGB,      // rótulos, subtítulos e colunas secundárias
+  faint: [156, 169, 189] as RGB,      // notas discretas e eixos
+  headerBlue: [26, 70, 204] as RGB,   // faixa azul principal do cabeçalho
+  headerAccent: [96, 165, 250] as RGB,// filete azul-claro luminoso abaixo do cabeçalho
+  headerBox: [23, 62, 173] as RGB,    // base da caixa de emissão/filtro no cabeçalho
+  headerLine: [125, 182, 255] as RGB, // borda luminosa no cabeçalho
+  headerMuted: [219, 234, 254] as RGB,// rótulos claros sobre o azul
+  blue: [96, 165, 250] as RGB,        // azul luminoso para gráficos e destaques
+  brand: [52, 211, 153] as RGB,       // verde esmeralda de destaque
+  green: [74, 222, 128] as RGB,       // entradas / normal / positivo
+  red: [248, 113, 113] as RGB,        // alertas / esgotado / saídas
+  amber: [251, 191, 36] as RGB,       // crítico / manutenção
+  redBg: [64, 28, 38] as RGB,         // base escura avermelhada para vidro crítico
+  redBorder: [248, 113, 113] as RGB,  // borda luminosa de alerta crítico
 };
 
 const M = 12; // margem lateral
@@ -76,88 +82,237 @@ const fit = (doc: jsPDF, text: string, maxW: number) => {
   return `${t}…`;
 };
 
-const newDoc = () => new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 const pageW = (doc: jsPDF) => doc.internal.pageSize.getWidth();
 const pageH = (doc: jsPDF) => doc.internal.pageSize.getHeight();
 
-// Logo LocAgora (1958×558). Carrega junto com o módulo; o relatório só é gerado depois, por clique.
+/** Executa desenhos com opacidade de preenchimento e contorno no PDF e restaura para 1. */
+const withAlpha = (doc: jsPDF, opacity: number, fn: () => void, strokeOpacity = opacity) => {
+  doc.setGState(new GState({ opacity, 'stroke-opacity': strokeOpacity }));
+  try {
+    fn();
+  } finally {
+    doc.setGState(new GState({ opacity: 1, 'stroke-opacity': 1 }));
+  }
+};
+
+/** Halo radial suave em 12 camadas para iluminar o fundo atrás dos cartões de vidro sem degraus visíveis. */
+const drawGlow = (doc: jsPDF, cx: number, cy: number, maxR: number, color: RGB, peakOpacity = 0.14) => {
+  const steps = 12;
+  for (let i = steps; i >= 1; i--) {
+    const r = (maxR * i) / steps;
+    withAlpha(doc, peakOpacity / steps, () => {
+      doc.setFillColor(...color);
+      doc.circle(cx, cy, r, 'F');
+    });
+  }
+};
+
+/** Gradiente horizontal suave (24 fatias) sem degraus visíveis. */
+const fillHorizontalGradient = (doc: jsPDF, x: number, y: number, w: number, h: number, from: RGB, to: RGB) => {
+  const steps = 24;
+  const sw = w / steps;
+  for (let i = 0; i < steps; i++) {
+    const t = i / (steps - 1);
+    doc.setFillColor(
+      Math.round(from[0] + (to[0] - from[0]) * t),
+      Math.round(from[1] + (to[1] - from[1]) * t),
+      Math.round(from[2] + (to[2] - from[2]) * t),
+    );
+    doc.rect(x + i * sw, y, sw + 0.3, h, 'F');
+  }
+};
+
+/** Superfície Glassmorphism limpa: sombra difusa, vidro fosco translúcido, borda fina translúcida e brilho especular sutil no topo. */
+const glassRect = (
+  doc: jsPDF,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+  opts?: {
+    base?: RGB;
+    baseOpacity?: number;
+    tint?: RGB;
+    tintOpacity?: number;
+    border?: RGB;
+    borderOpacity?: number;
+    topGlowOpacity?: number;
+    shadow?: boolean;
+  },
+) => {
+  const base = opts?.base ?? C.cardBg;
+  const tint = opts?.tint ?? [255, 255, 255];
+  const border = opts?.border ?? [255, 255, 255];
+
+  if (opts?.shadow !== false) {
+    withAlpha(doc, 0.18, () => {
+      doc.setFillColor(4, 6, 12);
+      doc.roundedRect(x + 0.3, y + 0.9, w, h, radius, radius, 'F');
+    });
+  }
+
+  // Base fosca translúcida (deixa os halos do fundo transparecerem de forma suave)
+  withAlpha(doc, opts?.baseOpacity ?? 0.72, () => {
+    doc.setFillColor(...base);
+    doc.roundedRect(x, y, w, h, radius, radius, 'F');
+  });
+
+  // Véu vítreo uniforme (sem corte horizontal no meio do cartão)
+  withAlpha(doc, opts?.tintOpacity ?? 0.045, () => {
+    doc.setFillColor(...tint);
+    doc.roundedRect(x, y, w, h, radius, radius, 'F');
+  });
+
+  // Borda fina translúcida de vidro
+  withAlpha(doc, 1, () => {
+    doc.setDrawColor(...border);
+    doc.setLineWidth(0.22);
+    doc.roundedRect(x, y, w, h, radius, radius, 'S');
+  }, opts?.borderOpacity ?? 0.12);
+
+  // Reflexo especular delicado apenas na aresta superior
+  withAlpha(doc, 1, () => {
+    doc.setDrawColor(255, 255, 255);
+    doc.setLineWidth(0.22);
+    doc.line(x + radius, y + 0.15, x + w - radius, y + 0.15);
+  }, opts?.topGlowOpacity ?? 0.22);
+};
+
+/** Pinta o fundo escuro (meio preto claro) com auras luminosas suaves para o efeito vidro. */
+const paintPageBg = (doc: jsPDF) => {
+  const W = pageW(doc);
+  const H = pageH(doc);
+  doc.setFillColor(...C.pageBg);
+  doc.rect(0, 0, W, H, 'F');
+
+  const scale = Math.min(W, H);
+  drawGlow(doc, W * 0.12, H * 0.22, scale * 0.48, [37, 99, 235], 0.18);  // azul royal topo-esquerda
+  drawGlow(doc, W * 0.88, H * 0.25, scale * 0.44, [99, 102, 241], 0.14); // índigo topo-direita
+  drawGlow(doc, W * 0.50, H * 0.88, scale * 0.46, [14, 165, 233], 0.11); // ciano suave na base
+};
+
+/** Cria o documento já pintando o fundo escuro na 1ª página e em todas as próximas (inclusive quebras do autoTable). */
+const newDoc = (orientation: 'landscape' | 'portrait' = 'landscape') => {
+  const doc = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
+  paintPageBg(doc);
+  const origAddPage = doc.addPage.bind(doc);
+  doc.addPage = ((...args: Parameters<jsPDF['addPage']>) => {
+    const res = origAddPage(...args);
+    paintPageBg(doc);
+    return res;
+  }) as typeof doc.addPage;
+  return doc;
+};
+
+// Logo LocAgora (1958×558). Aguarda o carregamento antes de montar o PDF para garantir a logo já no 1º clique.
 const LOGO_RATIO = 1958 / 558;
 const logoImg = typeof Image !== 'undefined' ? Object.assign(new Image(), { src: '/brand/locagora-logo.png' }) : null;
 
-/** Logo da LocAgora numa caixa branca, igual em todos os relatórios (texto se a imagem não carregou). */
+const ensureLogoLoaded = (): Promise<void> => {
+  if (!logoImg || (logoImg.complete && logoImg.naturalWidth > 0)) return Promise.resolve();
+  return new Promise(resolve => {
+    const done = () => { clearTimeout(timer); resolve(); };
+    const timer = setTimeout(done, 1500);
+    logoImg.addEventListener('load', done, { once: true });
+    logoImg.addEventListener('error', done, { once: true });
+  });
+};
+
+/** Logo da LocAgora numa cápsula branca limpa, igual em todos os relatórios. */
 const drawLogo = (doc: jsPDF, x: number, y: number, w: number, h: number) => {
+  withAlpha(doc, 0.20, () => {
+    doc.setFillColor(10, 20, 55);
+    doc.roundedRect(x + 0.3, y + 0.7, w, h, 2.2, 2.2, 'F');
+  });
   doc.setFillColor(255, 255, 255);
-  doc.roundedRect(x, y, w, h, 2, 2, 'F');
+  doc.roundedRect(x, y, w, h, 2.2, 2.2, 'F');
   if (logoImg?.complete && logoImg.naturalWidth) {
     const lw = w - 6;
     const lh = lw / LOGO_RATIO;
     doc.addImage(logoImg, 'PNG', x + 3, y + (h - lh) / 2, lw, lh);
     return;
   }
-  setText(doc, 12, 'bold', C.navy);
+  setText(doc, 12, 'bold', C.headerBlue);
   doc.text('LocAgora', x + w / 2, y + h / 2 + 0.6, { align: 'center' });
-  setText(doc, 5.5, 'bold', C.brand);
+  setText(doc, 5.5, 'bold', [16, 163, 110]);
   doc.text('M E C Â N I C A', x + w / 2, y + h / 2 + 5, { align: 'center' });
 };
 
-/** Cabeçalho da primeira página: faixa azul-marinho com logo, título e caixa de emissão. Devolve o Y do conteúdo. */
+/** Cabeçalho da primeira página: faixa azul em degradê suave com logo, título e caixa de vidro fosco. */
 const drawHeader = (doc: jsPDF, store: StoreInfo, title: string, filterLabel?: string) => {
   const W = pageW(doc);
   const name = store.storeName || 'LocAgora Mecânica';
-  const bandH = 30;
+  const bandH = 31;
 
-  doc.setFillColor(...C.navy);
-  doc.rect(0, 0, W, bandH, 'F');
-  doc.setFillColor(...C.brand);
-  doc.rect(0, bandH, W, 1.4, 'F');
+  // Degradê horizontal suave de azul profundo -> azul royal -> azul luminoso
+  fillHorizontalGradient(doc, 0, 0, W, bandH, [20, 52, 164], [37, 99, 235]);
 
-  drawLogo(doc, M, 6, 38, 18);
+  // Filete fino luminoso na base do cabeçalho
+  doc.setFillColor(...C.headerAccent);
+  doc.rect(0, bandH, W, 0.7, 'F');
 
-  // Caixa da direita: emissão e filtro/base
-  const boxW = 64;
+  drawLogo(doc, M, 6.5, 38, 18);
+
+  // Caixa da direita em vidro fosco: emissão e filtro/base
+  const boxW = 66;
   const boxX = W - M - boxW;
-  doc.setFillColor(...C.navySoft);
-  doc.setDrawColor(...C.navyLine);
-  doc.setLineWidth(0.25);
-  doc.roundedRect(boxX, 7, boxW, 16, 2, 2, 'FD');
+  glassRect(doc, boxX, 7, boxW, 17, 2.4, {
+    base: [15, 38, 115],
+    baseOpacity: 0.38,
+    tint: [255, 255, 255],
+    tintOpacity: 0.08,
+    border: [255, 255, 255],
+    borderOpacity: 0.22,
+    topGlowOpacity: 0.30,
+    shadow: false,
+  });
   const now = new Date();
   const rows: [string, string][] = [
     [filterLabel ? 'FILTRO' : 'BASE', filterLabel || name],
     ['EMISSÃO', `${now.toLocaleDateString('pt-BR')}, ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`],
   ];
   rows.forEach(([k, v], i) => {
-    setText(doc, 6.3, 'bold', C.navyMuted);
-    doc.text(k, boxX + 4, 13 + i * 6);
+    setText(doc, 6.3, 'bold', C.headerMuted);
+    doc.text(k, boxX + 4, 13.5 + i * 6);
     setText(doc, 7.8, 'bold', [255, 255, 255]);
-    doc.text(fit(doc, v, boxW - 26), boxX + 22, 13 + i * 6);
+    doc.text(fit(doc, v, boxW - 26), boxX + 22, 13.5 + i * 6);
   });
 
-  // Centro: sobretítulo verde, título branco e contatos
+  // Centro: sobretítulo azul-gelo, título branco e contatos
   const tx = M + 44;
   const tw = boxX - 6 - tx;
-  setText(doc, 7, 'bold', C.brand);
-  doc.text(fit(doc, `${name.toUpperCase()}  |  RELATÓRIO`, tw), tx, 11);
-  setText(doc, 14, 'bold', [255, 255, 255]);
-  doc.text(fit(doc, title, tw), tx, 18);
+  setText(doc, 7, 'bold', C.headerMuted);
+  doc.text(fit(doc, `${name.toUpperCase()}  |  RELATÓRIO`, tw), tx, 11.5);
+  setText(doc, 14.5, 'bold', [255, 255, 255]);
+  doc.text(fit(doc, title, tw), tx, 18.6);
   const contact = [store.address?.replace(/\s+/g, ' '), store.contactPhone, store.contactEmail].filter(Boolean).join('   |   ');
   if (contact) {
-    setText(doc, 7.2, 'normal', [203, 213, 225]);
-    doc.text(fit(doc, contact, tw), tx, 23.5);
+    setText(doc, 7.2, 'normal', [219, 234, 254]);
+    doc.text(fit(doc, contact, tw), tx, 24.2);
   }
   return bandH + 9;
 };
 
-/** Cabeçalho reduzido das páginas seguintes: faixa fina azul-marinho. */
+/** Cabeçalho reduzido das páginas seguintes: faixa fina azul em degradê com logo e título. */
 const drawCompactHeader = (doc: jsPDF, store: StoreInfo, title: string) => {
   const W = pageW(doc);
-  doc.setFillColor(...C.navy);
-  doc.rect(0, 0, W, 11, 'F');
-  doc.setFillColor(...C.brand);
-  doc.rect(0, 11, W, 0.9, 'F');
+  fillHorizontalGradient(doc, 0, 0, W, 12, [20, 52, 164], [37, 99, 235]);
+  doc.setFillColor(...C.headerAccent);
+  doc.rect(0, 12, W, 0.55, 'F');
+  let textX = M;
+  if (logoImg?.complete && logoImg.naturalWidth) {
+    const lh = 5.4;
+    const lw = lh * LOGO_RATIO;
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(M, 2.2, lw + 3.2, 7.6, 1.4, 1.4, 'F');
+    doc.addImage(logoImg, 'PNG', M + 1.6, 3.3, lw, lh);
+    textX = M + lw + 6.5;
+  }
   setText(doc, 8.5, 'bold', [255, 255, 255]);
-  doc.text(store.storeName || 'LocAgora Mecânica', M, 7.2);
-  setText(doc, 8, 'normal', C.navyMuted);
-  doc.text(title, W - M, 7.2, { align: 'right' });
+  doc.text(store.storeName || 'LocAgora Mecânica', textX, 7.6);
+  setText(doc, 8, 'normal', C.headerMuted);
+  doc.text(title, W - M, 7.6, { align: 'right' });
 };
 
 /** Rodapé com "Página X de Y" em todas as páginas e salva o arquivo. */
@@ -179,28 +334,29 @@ const finalize = (doc: jsPDF, store: StoreInfo, label: string, filePrefix: strin
   doc.save(`${filePrefix}_${slug}_${new Date().toLocaleDateString('sv-SE')}.pdf`);
 };
 
-/** Estilo de tabela "planilha": linhas finas, cabeçalho cinza, zebra leve. */
+/** Estilo de tabela escuro com cabeçalho azul, linhas legíveis e zebra suave. */
 const tableBase = (doc: jsPDF, store: StoreInfo, title: string): Partial<UserOptions> => ({
   theme: 'plain',
   styles: {
     font: 'helvetica',
     fontSize: 7.5,
-    cellPadding: { top: 1.5, bottom: 1.5, left: 2, right: 2 },
+    cellPadding: { top: 1.6, bottom: 1.6, left: 2, right: 2 },
+    fillColor: C.tableRow,
     textColor: C.text,
-    lineColor: [226, 232, 240],
+    lineColor: C.border,
     lineWidth: 0.15,
     overflow: 'ellipsize',
   },
   headStyles: {
-    fillColor: C.navy,
+    fillColor: C.headerBlue,
     textColor: [255, 255, 255],
     fontStyle: 'bold',
-    fontSize: 7.2,
-    lineColor: C.navy,
+    fontSize: 7.3,
+    lineColor: C.headerLine,
     lineWidth: 0.15,
-    cellPadding: { top: 2.4, bottom: 2.4, left: 2, right: 2 },
+    cellPadding: { top: 2.5, bottom: 2.5, left: 2, right: 2 },
   },
-  footStyles: { fillColor: [226, 232, 240], textColor: C.navy, fontStyle: 'bold', lineWidth: 0.15, lineColor: [203, 213, 225] },
+  footStyles: { fillColor: C.footBg, textColor: [255, 255, 255], fontStyle: 'bold', lineWidth: 0.15, lineColor: C.headerLine },
   alternateRowStyles: { fillColor: C.zebra },
   margin: { left: M, right: M, top: TOP_CONT, bottom: 16 },
   showHead: 'everyPage',
@@ -234,9 +390,9 @@ const sectionTitle = (doc: jsPDF, store: StoreInfo, reportTitle: string, y: numb
     drawCompactHeader(doc, store, reportTitle);
     y = TOP_CONT;
   }
-  doc.setFillColor(...C.brand);
+  doc.setFillColor(...C.blue);
   doc.roundedRect(M, y, 1.4, 6, 0.6, 0.6, 'F');
-  setText(doc, 11, 'bold', C.navy);
+  setText(doc, 11, 'bold', C.heading);
   doc.text(title, M + 4, y + 4.6);
   if (subtitle) {
     const tw = doc.getTextWidth(title);
@@ -248,40 +404,59 @@ const sectionTitle = (doc: jsPDF, store: StoreInfo, reportTitle: string, y: numb
 
 const card = (
   doc: jsPDF, x: number, y: number, w: number, h: number,
-  label: string, value: string, sub?: string, tone: 'default' | 'alert' = 'default', accent: RGB = C.brand,
+  label: string, value: string, sub?: string, tone: 'default' | 'alert' = 'default', accent: RGB = C.blue,
 ) => {
   const alert = tone === 'alert';
-  doc.setFillColor(...C.cardBg);
-  doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.25);
-  doc.roundedRect(x, y, w, h, 1.8, 1.8, 'FD');
-  doc.setFillColor(...(alert ? C.red : accent));
-  doc.roundedRect(x, y, w, 1.6, 0.8, 0.8, 'F');
+  const dotColor = alert ? C.red : accent;
 
-  setText(doc, 6.6, 'bold', alert ? C.red : [71, 85, 105]);
-  doc.text(fit(doc, label.toUpperCase(), w - 8), x + 4, y + 6.4);
+  glassRect(doc, x, y, w, h, 2.4, {
+    base: alert ? C.redBg : C.cardBg,
+    baseOpacity: alert ? 0.72 : 0.72,
+    tint: alert ? C.red : [255, 255, 255],
+    tintOpacity: alert ? 0.08 : 0.04,
+    border: alert ? C.redBorder : [255, 255, 255],
+    borderOpacity: alert ? 0.30 : 0.11,
+    topGlowOpacity: alert ? 0.22 : 0.20,
+  });
+
+  // Ponto indicador limpo ao lado do rótulo
+  doc.setFillColor(...dotColor);
+  doc.circle(x + 4.8, y + 5.5, 0.85, 'F');
+
+  setText(doc, 6.5, 'bold', alert ? C.red : C.muted);
+  doc.text(fit(doc, label.toUpperCase(), w - 12), x + 7.4, y + 6.3);
   const big = h >= 18;
-  setText(doc, big ? 14 : 10.5, 'bold', alert ? C.red : C.navy);
-  doc.text(fit(doc, value, w - 8), x + 4, y + (big ? 13.2 : 11));
+  setText(doc, big ? 14 : 10.5, 'bold', alert ? C.red : C.heading);
+  doc.text(fit(doc, value, w - 8), x + 4.2, y + (big ? 13.4 : 11.2));
   if (sub && big) {
     setText(doc, 6.6, 'normal', C.muted);
-    doc.text(fit(doc, sub, w - 8), x + 4, y + 18);
+    doc.text(fit(doc, sub, w - 8), x + 4.2, y + 18.2);
   }
 };
 
-/** Moldura de painel com título. Devolve a área interna. */
+/** Moldura de painel em estilo Glassmorphism. Devolve a área interna. */
 const panel = (doc: jsPDF, x: number, y: number, w: number, h: number, title: string, subtitle?: string) => {
-  doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(...C.border);
-  doc.setLineWidth(0.25);
-  doc.roundedRect(x, y, w, h, 2, 2, 'FD');
-  setText(doc, 8.5, 'bold', C.text);
-  doc.text(title, x + 4, y + 6);
+  glassRect(doc, x, y, w, h, 2.4, {
+    base: C.cardBg,
+    baseOpacity: 0.70,
+    tint: [255, 255, 255],
+    tintOpacity: 0.035,
+    border: [255, 255, 255],
+    borderOpacity: 0.10,
+    topGlowOpacity: 0.18,
+  });
+  setText(doc, 8.5, 'bold', C.heading);
+  doc.text(title, x + 4.2, y + 6.2);
   if (subtitle) {
     setText(doc, 6.8, 'normal', C.muted);
-    doc.text(subtitle, x + w - 4, y + 6, { align: 'right' });
+    doc.text(subtitle, x + w - 4.2, y + 6.2, { align: 'right' });
   }
-  return { x: x + 4, y: y + 10, w: w - 8, h: h - 13 };
+  withAlpha(doc, 1, () => {
+    doc.setDrawColor(255, 255, 255);
+    doc.setLineWidth(0.18);
+    doc.line(x + 3.5, y + 8.3, x + w - 3.5, y + 8.3);
+  }, 0.07);
+  return { x: x + 4.2, y: y + 10.5, w: w - 8.4, h: h - 13.5 };
 };
 
 const emptyNote = (doc: jsPDF, box: { x: number; y: number; w: number; h: number }, text: string) => {
@@ -337,8 +512,8 @@ const inventoryTable = (doc: jsPDF, store: StoreInfo, title: string, products: P
     .forEach(([cat, items]) => {
       const catValue = items.reduce((a, p) => a + (p.price || 0) * (p.quantity || 0), 0);
       body.push([
-        { content: `${cat}  ·  ${items.length} ${items.length === 1 ? 'item' : 'itens'}`, colSpan: 6, styles: { fontStyle: 'bold', fillColor: [236, 241, 247], textColor: C.navy } },
-        { content: brl(catValue), colSpan: 2, styles: { fontStyle: 'bold', halign: 'right', fillColor: [236, 241, 247], textColor: C.navy } },
+        { content: `${cat}  ·  ${items.length} ${items.length === 1 ? 'item' : 'itens'}`, colSpan: 6, styles: { fontStyle: 'bold', fillColor: C.groupBg, textColor: C.heading } },
+        { content: brl(catValue), colSpan: 2, styles: { fontStyle: 'bold', halign: 'right', fillColor: C.groupBg, textColor: C.headerMuted } },
       ]);
       items.forEach(p => {
         const value = (p.price || 0) * (p.quantity || 0);
@@ -401,8 +576,8 @@ const transactionsTable = (doc: jsPDF, store: StoreInfo, title: string, transact
       const dIn = dayRows.filter(x => x.type === 'in').reduce((a, x) => a + (x.quantity || 0), 0);
       const dOut = dayRows.filter(x => x.type === 'out').reduce((a, x) => a + (x.quantity || 0), 0);
       body.push([
-        { content: day.charAt(0).toUpperCase() + day.slice(1), colSpan: 3, styles: { fontStyle: 'bold', fillColor: C.track } },
-        { content: `+${num(dIn)} / -${num(dOut)}`, colSpan: 3, styles: { fontStyle: 'bold', halign: 'right', fillColor: C.track, textColor: C.muted } },
+        { content: day.charAt(0).toUpperCase() + day.slice(1), colSpan: 3, styles: { fontStyle: 'bold', fillColor: C.groupBg, textColor: C.heading } },
+        { content: `+${num(dIn)} / -${num(dOut)}`, colSpan: 3, styles: { fontStyle: 'bold', halign: 'right', fillColor: C.groupBg, textColor: C.headerMuted } },
       ]);
     }
     const isIn = t.type === 'in';
@@ -455,7 +630,8 @@ export interface ExportInventoryPdfOptions {
   filterLabel?: string;
 }
 
-export const exportInventoryToPDF = ({ storeName, store: storeInfo, products, filterLabel }: ExportInventoryPdfOptions) => {
+export const exportInventoryToPDF = async ({ storeName, store: storeInfo, products, filterLabel }: ExportInventoryPdfOptions) => {
+  await ensureLogoLoaded();
   const store: StoreInfo = { ...storeInfo, storeName: storeInfo?.storeName || storeName || 'LocAgora Mecânica' };
   const title = 'Relatório de estoque';
   const doc = newDoc();
@@ -488,7 +664,8 @@ export interface ExportTransactionsPdfOptions {
   filterLabel?: string;
 }
 
-export const exportTransactionsToPDF = ({ storeName, store: storeInfo, transactions, filterLabel }: ExportTransactionsPdfOptions) => {
+export const exportTransactionsToPDF = async ({ storeName, store: storeInfo, transactions, filterLabel }: ExportTransactionsPdfOptions) => {
+  await ensureLogoLoaded();
   const store: StoreInfo = { ...storeInfo, storeName: storeInfo?.storeName || storeName || 'LocAgora Mecânica' };
   const title = 'Relatório de movimentações';
   const doc = newDoc();
@@ -527,13 +704,14 @@ export interface ExportExecutivePdfOptions {
 }
 
 const OS_STEPS: { value: ServiceOrder['status']; label: string; color: RGB }[] = [
-  { value: 'draft', label: 'Orçamento', color: [161, 161, 170] },
+  { value: 'draft', label: 'Orçamento', color: [180, 192, 208] },
   { value: 'in_progress', label: 'Em manutenção', color: C.amber },
   { value: 'completed', label: 'Aguardando retirada', color: C.blue },
   { value: 'paid', label: 'Pago', color: C.green },
 ];
 
-export const exportExecutiveReportToPDF = ({ store, products, transactions, serviceOrders }: ExportExecutivePdfOptions) => {
+export const exportExecutiveReportToPDF = async ({ store, products, transactions, serviceOrders }: ExportExecutivePdfOptions) => {
+  await ensureLogoLoaded();
   const title = 'Relatório executivo';
   const doc = newDoc();
   const W = pageW(doc);
@@ -590,7 +768,7 @@ export const exportExecutiveReportToPDF = ({ store, products, transactions, serv
   const catMap = new Map<string, number>();
   products.forEach(p => catMap.set(p.category || 'Geral', (catMap.get(p.category || 'Geral') || 0) + (p.price || 0) * (p.quantity || 0)));
   const cats = Array.from(catMap.entries()).sort((a, b) => b[1] - a[1]);
-  const catRows = cats.slice(0, 5).map(([name, value], i) => ({ name, value, color: hexToRgb(SERIES_LIGHT[i]) }));
+  const catRows = cats.slice(0, 5).map(([name, value], i) => ({ name, value, color: hexToRgb(SERIES_DARK[i]) }));
   if (cats.length > 5) catRows.push({ name: `Outras (${cats.length - 5})`, value: cats.slice(5).reduce((a, c) => a + c[1], 0), color: C.faint });
 
   const coverage = products
@@ -786,8 +964,9 @@ export interface ExportDiagnosticPdfOptions {
   products?: Product[];
 }
 
-export const exportDiagnosticToPDF = ({ store, text, products = [] }: ExportDiagnosticPdfOptions) => {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+export const exportDiagnosticToPDF = async ({ store, text, products = [] }: ExportDiagnosticPdfOptions) => {
+  await ensureLogoLoaded();
+  const doc = newDoc('portrait');
   const title = 'Diagnóstico de estoque';
   const W = pageW(doc) - 2 * M;
   const bottom = pageH(doc) - 16;
@@ -835,13 +1014,13 @@ export const exportDiagnosticToPDF = ({ store, text, products = [] }: ExportDiag
       ensure(22);
       let x = M;
       if (n) {
-        doc.setFillColor(...C.navy);
+        doc.setFillColor(...C.headerBlue);
         doc.circle(M + 2.8, y - 1.3, 2.8, 'F');
         setText(doc, 8, 'bold', [255, 255, 255]);
         doc.text(n, M + 2.8, y - 0.2, { align: 'center' });
         x = M + 8;
       }
-      setText(doc, 10.5, 'bold', C.navy);
+      setText(doc, 10.5, 'bold', C.heading);
       // IA costuma mandar o título todo em maiúsculas: vira frase normal
       const label = t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t;
       doc.text(fit(doc, label, M + W - x), x, y);
@@ -863,16 +1042,20 @@ export const exportDiagnosticToPDF = ({ store, text, products = [] }: ExportDiag
       ensure(h + 2);
 
       if (kind === 'critical') {
-        doc.setFillColor(...C.redBg);
-        doc.setDrawColor(...C.redBorder);
-        doc.setLineWidth(0.25);
-        doc.roundedRect(M, y - 4.2, W, h + 1.5, 1.5, 1.5, 'FD');
+        glassRect(doc, M, y - 4.2, W, h + 1.5, 2.2, {
+          base: C.redBg,
+          baseOpacity: 0.72,
+          tint: C.red,
+          tintOpacity: 0.11,
+          border: C.redBorder,
+          borderOpacity: 0.38,
+        });
         doc.setFillColor(...C.red);
-        doc.rect(M, y - 2.7, 0.9, h - 1.5, 'F');
+        doc.roundedRect(M + 1.2, y - 2.6, 1.1, h - 1.6, 0.5, 0.5, 'F');
       } else if (kind === 'action') {
         // caixinha para marcar no papel o que já foi feito
-        doc.setDrawColor(...C.muted);
-        doc.setLineWidth(0.3);
+        doc.setDrawColor(...C.blue);
+        doc.setLineWidth(0.35);
         doc.roundedRect(M + 2, y - 3, 3.2, 3.2, 0.5, 0.5, 'S');
       } else {
         doc.setFillColor(...C.blue);
@@ -880,7 +1063,7 @@ export const exportDiagnosticToPDF = ({ store, text, products = [] }: ExportDiag
       }
 
       let ly = y;
-      setText(doc, 9.5, 'bold', kind === 'critical' ? C.red : C.text);
+      setText(doc, 9.5, 'bold', kind === 'critical' ? C.red : C.heading);
       for (const l of hl) { doc.text(l, M + 8, ly); ly += LH; }
       setText(doc, 9, 'normal', hl.length ? C.muted : C.text);
       for (const l of bl) { doc.text(l, M + 8, ly); ly += LH; }
@@ -929,11 +1112,16 @@ export const exportDiagnosticToPDF = ({ store, text, products = [] }: ExportDiag
   const note = 'Análise gerada por IA a partir dos dados do estoque. Confira antes de tomar decisões de compra.';
   y += 2;
   ensure(12);
-  doc.setFillColor(...C.bg);
-  doc.setDrawColor(...C.border);
-  doc.setLineWidth(0.25);
-  doc.roundedRect(M, y, W, 9, 1.5, 1.5, 'FD');
+  glassRect(doc, M, y, W, 9.2, 2.2, {
+    base: C.cardBg,
+    baseOpacity: 0.62,
+    tint: [255, 255, 255],
+    tintOpacity: 0.055,
+    border: [255, 255, 255],
+    borderOpacity: 0.16,
+    shadow: false,
+  });
   setText(doc, 7.5, 'normal', C.muted);
-  doc.text(note, M + 4, y + 5.6);
+  doc.text(note, M + 4.2, y + 5.7);
   finalize(doc, store, 'Diagnóstico de estoque', 'diagnostico_estoque');
 };
