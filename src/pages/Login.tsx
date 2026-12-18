@@ -109,7 +109,7 @@ const WelcomeBubble: React.FC<{ reduceMotion: boolean | null }> = ({ reduceMotio
       animate={reduceMotion ? undefined : { y: [0, -4, 0] }}
       transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 0.15 }}
     >
-      <div className="relative bg-white text-zinc-900 rounded-xl px-3 py-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.25)] min-w-[44px] flex items-center justify-center">
+      <div className="relative bg-white/15 backdrop-blur-md border border-white/25 text-white rounded-2xl rounded-bl-[3px] px-3 py-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.22)] min-w-[46px] flex items-center justify-center">
         <AnimatePresence mode="wait" initial={false}>
           {typing ? (
             <motion.div
@@ -124,7 +124,7 @@ const WelcomeBubble: React.FC<{ reduceMotion: boolean | null }> = ({ reduceMotio
               {[0, 1, 2].map((i) => (
                 <motion.span
                   key={i}
-                  className="w-1.5 h-1.5 rounded-full bg-zinc-500"
+                  className="w-1.5 h-1.5 rounded-full bg-white/90"
                   animate={{ y: [0, -2.5, 0], opacity: [0.45, 1, 0.45] }}
                   transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.16, ease: 'easeInOut' }}
                 />
@@ -139,19 +139,11 @@ const WelcomeBubble: React.FC<{ reduceMotion: boolean | null }> = ({ reduceMotio
               transition={{ duration: 0.2 }}
               className="text-center"
             >
-              <p className="text-[9px] font-medium text-zinc-500 leading-tight whitespace-nowrap">Bem-vindo</p>
-              <p className="text-[10px] font-extrabold text-zinc-900 leading-tight whitespace-nowrap">ao sistema!</p>
+              <p className="text-[9.5px] font-medium text-blue-100 leading-tight whitespace-nowrap">Bem-vindo</p>
+              <p className="text-[10.5px] font-extrabold text-white leading-tight whitespace-nowrap">ao sistema!</p>
             </motion.div>
           )}
         </AnimatePresence>
-        {/* Rabicho branco apontando para o personagem */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 12 10"
-          className="absolute -bottom-[6px] left-2.5 w-3 h-2.5 text-white fill-current drop-shadow-xs"
-        >
-          <path d="M0 0 L12 0 L2 10 Z" />
-        </svg>
       </div>
     </motion.div>
   );
