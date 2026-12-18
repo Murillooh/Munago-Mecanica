@@ -45,9 +45,25 @@
             document.documentElement.classList.remove('dark');
             document.documentElement.style.colorScheme = 'light';
           }
-          // Bloqueia pinch-zoom no iOS Safari / PWA (comportamento de app nativo)
-          document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
-          document.addEventListener('gesturechange', function(e) { e.preventDefault(); }, { passive: false });
+          // Bloqueia pinch-zoom e duplo toque no iOS Safari / PWA e Android (comportamento de app nativo)
+          var stopZoom = function(e) { e.preventDefault(); };
+          document.addEventListener('gesturestart', stopZoom, { passive: false });
+          document.addEventListener('gesturechange', stopZoom, { passive: false });
+          document.addEventListener('gestureend', stopZoom, { passive: false });
+          document.addEventListener('touchstart', function(e) {
+            if (e.touches && e.touches.length > 1) e.preventDefault();
+          }, { passive: false });
+          document.addEventListener('touchmove', function(e) {
+            if ((e.touches && e.touches.length > 1) || (typeof e.scale === 'number' && e.scale !== 1)) {
+              e.preventDefault();
+            }
+          }, { passive: false });
+          var lastTouchEnd = 0;
+          document.addEventListener('touchend', function(e) {
+            var now = Date.now();
+            if (now - lastTouchEnd <= 300) e.preventDefault();
+            lastTouchEnd = now;
+          }, { passive: false });
         } catch (e) {}
       })();
     </script>

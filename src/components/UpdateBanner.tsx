@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { RefreshCw, Sparkles, X } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 import { useNewVersion } from '../hooks/useNewVersion';
 
 /**
- * Notificação flutuante exibida quando uma nova versão do sistema é publicada.
- * Montada na raiz (RootApp), então aparece também na tela de login / bloqueio (mesmo deslogado)
- * e no celular/tablet.
+ * Notificação compacta estilo Dynamic Island / Liquid Glass (uma linha, ~52px)
+ * exibida no topo quando há um deploy novo — não cobre o personagem nem o conteúdo.
  */
 export const UpdateBanner: React.FC = () => {
   const hasUpdate = useNewVersion();
@@ -32,64 +31,58 @@ export const UpdateBanner: React.FC = () => {
         <motion.div
           role="status"
           aria-live="polite"
-          initial={{ opacity: 0, y: -28, scale: 0.96 }}
+          initial={{ opacity: 0, y: -24, scale: 0.92 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -20, scale: 0.96 }}
-          transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-          className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-md z-[120] pointer-events-auto"
+          exit={{ opacity: 0, y: -18, scale: 0.92 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+          className="fixed top-[calc(env(safe-area-inset-top)+0.5rem)] left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-auto sm:min-w-[340px] sm:max-w-md z-[120] pointer-events-auto flex justify-center"
         >
-          <div className="relative overflow-hidden rounded-2xl bg-[#10141f]/95 backdrop-blur-2xl border border-blue-400/35 shadow-[0_18px_48px_rgba(0,0,0,0.55),0_0_28px_rgba(37,99,235,0.3)] p-3.5 sm:p-4">
-            {/* Brilho sutil superior estilo vidro */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-300/60 to-transparent" />
-            <div aria-hidden="true" className="pointer-events-none absolute -top-10 -left-10 w-28 h-28 rounded-full bg-blue-500/20 blur-2xl" />
-
-            <div className="relative flex items-start gap-3">
-              {/* Ícone com aura azul */}
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center shrink-0 shadow-[0_6px_18px_rgba(37,99,235,0.45)] ring-1 ring-white/20">
-                <Sparkles size={19} aria-hidden="true" />
-              </div>
-
-              {/* Texto + botão */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-bold text-white leading-tight">
-                      Nova atualização disponível
-                    </p>
-                    <p className="mt-0.5 text-xs text-zinc-300 leading-snug">
-                      Uma versão mais recente da LocAgora Mecânica já está pronta.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Fechar aviso de atualização"
-                    onClick={() => setDismissed(true)}
-                    className="p-1 -mr-1 -mt-0.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-
-                <div className="mt-3 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleUpdate}
-                    disabled={updating}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-[0_4px_14px_rgba(37,99,235,0.45)] transition-all active:scale-95 disabled:opacity-70 cursor-pointer"
-                  >
-                    <RefreshCw size={13} className={updating ? 'animate-spin' : ''} aria-hidden="true" />
-                    <span>{updating ? 'Atualizando...' : 'Atualizar agora'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDismissed(true)}
-                    className="px-2.5 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
-                  >
-                    Depois
-                  </button>
-                </div>
-              </div>
+          <div
+            className="w-full flex items-center gap-2.5 pl-2 pr-2 py-1.5 rounded-full border border-white/18 shadow-[0_14px_34px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.18)]"
+            style={{
+              background: 'rgba(13, 17, 29, 0.84)',
+              backdropFilter: 'saturate(190%) blur(24px)',
+              WebkitBackdropFilter: 'saturate(190%) blur(24px)',
+            }}
+          >
+            {/* Ícone do app com ponto luminoso */}
+            <div className="relative shrink-0">
+              <img
+                src="/brand/locagora-icon.png"
+                alt=""
+                width={30}
+                height={30}
+                className="w-7.5 h-7.5 rounded-full ring-1 ring-white/20"
+              />
+              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-sky-400 ring-2 ring-[#0d111d] animate-pulse" />
             </div>
+
+            {/* Texto enxuto */}
+            <div className="flex-1 min-w-0 leading-tight">
+              <p className="text-xs font-bold text-white truncate">Nova versão pronta</p>
+              <p className="text-[10.5px] text-blue-200/80 truncate">Toque para atualizar</p>
+            </div>
+
+            {/* Botão pill branco de alto contraste */}
+            <button
+              type="button"
+              onClick={handleUpdate}
+              disabled={updating}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-blue-50 text-zinc-950 text-[11px] font-bold shadow-xs transition-transform active:scale-95 disabled:opacity-70 cursor-pointer shrink-0"
+            >
+              <RefreshCw size={12} className={updating ? 'animate-spin' : ''} aria-hidden="true" />
+              <span>{updating ? 'Indo...' : 'Atualizar'}</span>
+            </button>
+
+            {/* Fechar discreto */}
+            <button
+              type="button"
+              aria-label="Fechar aviso"
+              onClick={() => setDismissed(true)}
+              className="w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            >
+              <X size={13} />
+            </button>
           </div>
         </motion.div>
       )}
