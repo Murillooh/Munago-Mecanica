@@ -198,15 +198,17 @@ const Login: React.FC = () => {
   }, []);
   const swapped = view === 'request' && panelWidths.brand > 0;
   // Painel azul é um paralelogramo de formato fixo (diagonal dos dois lados): só desliza, não se deforma.
-  // Ele sobra SLANT px para fora do cartão à esquerda (lg:-ml-16, escondido pelo overflow) e avança
-  // OVERLAP px por baixo do formulário (lg:-mr-32). No login a divisa é a diagonal direita; no cadastro, a esquerda.
+  // Ele sobra SLANT + BLEED px para fora do cartão à esquerda (lg:-ml-20, escondido pelo overflow para a borda
+  // inativa e o brilho da linha nunca encostarem no canto arredondado) e avança OVERLAP px por baixo do formulário (lg:-mr-32).
+  // No login a divisa é a diagonal direita; no cadastro, a esquerda.
   const SLANT = 64;
+  const BLEED = 16;
   const OVERLAP = 128;
   const lg = panelWidths.brand > 0;
   const W = panelWidths.brand;
   const brandClip = lg ? `polygon(0px 0px, ${W - SLANT}px 0px, ${W}px 100%, ${SLANT}px 100%)` : undefined;
-  const brandX = swapped ? panelWidths.form - OVERLAP + SLANT : 0;
-  const formX = swapped ? -(panelWidths.brand - OVERLAP - SLANT) : 0;
+  const brandX = swapped ? panelWidths.form - OVERLAP + SLANT + BLEED : 0;
+  const formX = swapped ? -(panelWidths.brand - OVERLAP - SLANT - BLEED) : 0;
   // Lado coberto pelo painel azul ganha padding extra; o cadastro usa menos padding vertical para caber na mesma altura.
   const formAnim = lg ? {
     x: formX,
@@ -304,7 +306,7 @@ const Login: React.FC = () => {
           animate={{ x: brandX }}
           transition={sideSwapTransition}
           style={{ clipPath: brandClip }}
-          className="hidden lg:flex flex-1 lg:-ml-16 lg:-mr-32 bg-blue-600 p-16 lg:pl-32 flex-col justify-between relative overflow-hidden z-10"
+          className="hidden lg:flex flex-1 lg:-ml-20 lg:-mr-32 bg-blue-600 p-16 lg:pl-36 flex-col justify-between relative overflow-hidden z-10"
         >
           <div aria-hidden="true" className="absolute inset-0" style={PANEL_GRID} />
           {panelWidths.brand > 0 && (
@@ -365,8 +367,8 @@ const Login: React.FC = () => {
           <motion.img
             src={AUTH_CHARACTER_URL}
             alt=""
-            className="absolute bottom-[-24px] right-12 w-[240px] h-auto drop-shadow-[0_35px_35px_rgba(0,0,0,0.5)] pointer-events-none"
-            animate={{ y: [0, -20, 0], x: swapped ? -16 : 0 }}
+            className="absolute bottom-[-24px] right-8 w-[230px] h-auto drop-shadow-[0_35px_35px_rgba(0,0,0,0.5)] pointer-events-none"
+            animate={{ y: [0, -20, 0], x: swapped ? 8 : 0 }}
             transition={{ y: { duration: 4, repeat: Infinity, ease: "easeInOut" }, x: sideSwapTransition }}
           />
         </motion.div>

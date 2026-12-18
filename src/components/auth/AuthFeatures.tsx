@@ -18,7 +18,7 @@ const FEATURES: { icon: LucideIcon; title: string; detail: string; accent: strin
 
 /** Destaques do painel azul das telas de acesso (login e espera de aprovação). */
 export const AuthFeatures: React.FC = () => (
-  <ul className="relative z-10 space-y-5 max-w-sm">
+  <ul className="relative z-10 space-y-5 max-w-[300px]">
     {FEATURES.map(({ icon: Icon, title, detail, accent }) => (
       <li key={title} className="flex items-start gap-4">
         <span
