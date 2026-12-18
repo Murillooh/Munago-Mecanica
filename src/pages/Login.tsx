@@ -360,7 +360,7 @@ const Login: React.FC = () => {
       <motion.div 
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full min-h-[100dvh] lg:min-h-[680px] lg:max-w-6xl flex flex-col lg:flex-row items-stretch relative justify-start lg:justify-center gap-0 z-10 bg-[#10131d] lg:bg-white lg:dark:bg-zinc-900 lg:backdrop-blur-2xl lg:border lg:border-white/10 rounded-none lg:rounded-[3rem] overflow-hidden lg:shadow-[0_0_100px_rgba(0,0,0,0.5)]"
+        className="w-full max-lg:h-full lg:min-h-[680px] lg:max-w-6xl flex flex-col lg:flex-row items-stretch relative justify-start lg:justify-center gap-0 z-10 bg-[#10131d] lg:bg-white lg:dark:bg-zinc-900 lg:backdrop-blur-2xl lg:border lg:border-white/10 rounded-none lg:rounded-[3rem] overflow-hidden lg:shadow-[0_0_100px_rgba(0,0,0,0.5)]"
       >
         {/* Hero Azul Mobile/Tablet: flex-1 absorve a sobra da tela; o formulário fica compacto embaixo sem rolar */}
         <div
@@ -498,7 +498,7 @@ const Login: React.FC = () => {
           initial={false}
           animate={formAnim}
           transition={sideSwapTransition}
-          className="w-full lg:w-[532px] max-lg:flex-none max-lg:-mt-7 max-lg:relative max-lg:z-20 max-lg:rounded-t-[1.75rem] max-lg:text-white px-5 pt-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-8 lg:p-14 lg:pl-36 flex flex-col justify-start lg:justify-center bg-white dark:bg-zinc-900 overflow-hidden"
+          className="w-full lg:w-[532px] max-lg:flex-none max-lg:-mt-7 max-lg:relative max-lg:z-20 max-lg:rounded-t-[1.75rem] max-lg:text-white px-5 pt-5 pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-8px))] sm:px-8 lg:p-14 lg:pl-36 flex flex-col justify-start lg:justify-center bg-white dark:bg-zinc-900 overflow-hidden"
         >
           <AnimatePresence mode="wait" initial={false} custom={direction} onExitComplete={focusCurrentView}>
             {view === 'login' ? (
