@@ -21,6 +21,7 @@ import { DesktopOnlyNotice } from './components/layout/DesktopOnlyNotice';
 import { PendingApproval } from './components/PendingApproval';
 import { Preloader } from './components/Preloader';
 import { SupportChat } from './components/SupportChat';
+import { UpdateBanner } from './components/UpdateBanner';
 import { useViewportMode } from './hooks/useViewportMode';
 
 // Pages: cada uma vira um chunk próprio, baixado só quando a aba é aberta.
@@ -309,6 +310,7 @@ const RootApp = () => {
   return (
     <>
       {!loading && <RootScreens onPageReady={onPageReady} />}
+      <UpdateBanner />
       <AnimatePresence>
         {(!ready || hold) && (
           <motion.div key="preloader" initial={false} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease: 'easeOut' }}>

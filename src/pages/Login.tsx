@@ -83,11 +83,8 @@ const LOGIN_BG = AUTH_BG;
 const PANEL_GRID = AUTH_PANEL_GRID;
 
 const LegalNotice = () => (
-  <p className="mt-2.5 lg:mt-4 text-center text-[10px] lg:text-[11px] leading-snug lg:leading-relaxed text-zinc-400 dark:text-zinc-500">
-    Ao continuar, você concorda com os{' '}
-    <a href="/termos.html" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-blue-600 dark:hover:text-blue-400">Termos de Serviço</a>
-    {' '}e a{' '}
-    <a href="/privacidade.html" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-blue-600 dark:hover:text-blue-400">Política de Privacidade</a>.
+  <p className="mt-3 lg:mt-4 text-center text-[11px] leading-relaxed text-zinc-400 dark:text-zinc-400 max-lg:text-zinc-400">
+    Ao continuar com o Google, você aceita os Termos de Uso e a Política de Privacidade.
   </p>
 );
 
@@ -296,76 +293,82 @@ const Login: React.FC = () => {
         animate={{ opacity: 1, y: 0 }}
         className="w-full min-h-[100dvh] lg:min-h-[680px] lg:max-w-6xl flex flex-col lg:flex-row items-stretch relative justify-start lg:justify-center gap-0 z-10 bg-[#10131d] lg:bg-white lg:dark:bg-zinc-900 lg:backdrop-blur-2xl lg:border lg:border-white/10 rounded-none lg:rounded-[3rem] overflow-hidden lg:shadow-[0_0_100px_rgba(0,0,0,0.5)]"
       >
-        {/* Hero Azul Mobile/Tablet (proporcional para caber tudo na tela sem rolagem) */}
+        {/* Hero Azul Mobile/Tablet (proporção ~40% da tela, igual à referência) */}
         <div
-          className="lg:hidden relative overflow-hidden bg-gradient-to-br from-[#1d4ed8] via-[#2563eb] to-[#3730a3] pt-[max(1rem,env(safe-area-inset-top))] pb-9 px-5 sm:px-8 shrink-0"
+          className="lg:hidden relative overflow-hidden bg-gradient-to-br from-[#2350e0] via-[#2b58e8] to-[#3f46d8] pt-[max(1rem,env(safe-area-inset-top))] pb-9 px-5 sm:px-8 shrink-0"
         >
-          {/* Textura geométrica sutil no fundo azul */}
+          {/* Sombra sutil no topo para legibilidade da barra de status */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#0b1846]/65 to-transparent" />
+
+          {/* Textura geométrica de cubos no fundo azul */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-20"
+            className="pointer-events-none absolute inset-0 opacity-22"
             style={{
               backgroundImage:
-                'linear-gradient(30deg, rgba(255,255,255,0.14) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.14) 87.5%, rgba(255,255,255,0.14)), linear-gradient(150deg, rgba(255,255,255,0.14) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.14) 87.5%, rgba(255,255,255,0.14)), linear-gradient(30deg, rgba(255,255,255,0.14) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.14) 87.5%, rgba(255,255,255,0.14)), linear-gradient(150deg, rgba(255,255,255,0.14) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.14) 87.5%, rgba(255,255,255,0.14))',
-              backgroundSize: '40px 70px',
-              backgroundPosition: '0 0, 0 0, 20px 35px, 20px 35px',
+                'linear-gradient(30deg, rgba(255,255,255,0.16) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.16) 87.5%, rgba(255,255,255,0.16)), linear-gradient(150deg, rgba(255,255,255,0.16) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.16) 87.5%, rgba(255,255,255,0.16)), linear-gradient(30deg, rgba(255,255,255,0.16) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.16) 87.5%, rgba(255,255,255,0.16)), linear-gradient(150deg, rgba(255,255,255,0.16) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.16) 87.5%, rgba(255,255,255,0.16))',
+              backgroundSize: '42px 72px',
+              backgroundPosition: '0 0, 0 0, 21px 36px, 21px 36px',
             }}
           />
-          <div aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-sky-300/20 blur-3xl" />
 
           {/* Logo + nome da marca */}
-          <div className="relative z-10 flex items-center gap-2.5 mb-3.5">
-            <img src="/brand/locagora-icon.png" alt="" width={32} height={32} className="h-8 w-8 rounded-lg shadow-md ring-1 ring-white/25" />
+          <div className="relative z-10 flex items-center gap-2.5 mb-5">
+            <img src="/brand/locagora-icon.png" alt="" width={34} height={34} className="h-8.5 w-8.5 rounded-xl shadow-lg ring-1 ring-white/25" />
             <span className="font-bold text-lg tracking-tight text-white">
               LocAgora <span className="font-medium text-blue-100/90">Mecânica</span>
             </span>
           </div>
 
-          {/* Título à esquerda + personagem e balão ao lado (sem cobrir o rosto) */}
-          <div className="relative z-10 min-h-[142px] sm:min-h-[158px] flex items-center">
-            <div className="max-w-[49%] space-y-1.5">
+          {/* Título empilhado à esquerda + personagem grande e balão com rabicho à direita */}
+          <div className="relative z-10 min-h-[195px] sm:min-h-[215px] flex items-start">
+            <div className="max-w-[52%] pt-1">
               {view === 'login' ? (
-                <>
-                  <h2 className="text-[1.45rem] sm:text-2xl font-bold text-white leading-[1.1] tracking-tight">
-                    Estoque e OS
-                    <br />
-                    <span className="text-blue-200">da sua oficina.</span>
-                  </h2>
-                  <p className="text-blue-50/85 text-[11px] sm:text-xs font-medium leading-snug">
-                    Peças, ordens de serviço e equipe num lugar só.
-                  </p>
-                </>
+                <h2 className="text-[1.75rem] sm:text-3xl font-extrabold text-white leading-[1.12] tracking-tight">
+                  Estoque
+                  <br />
+                  e OS
+                  <br />
+                  <span className="text-blue-100/90">da sua</span>
+                  <br />
+                  <span className="text-blue-100/90">Oficina.</span>
+                </h2>
               ) : (
-                <>
-                  <h2 className="text-[1.45rem] sm:text-2xl font-bold text-white leading-[1.1] tracking-tight">
-                    Cadastre
-                    <br />
-                    <span className="text-blue-200">sua oficina.</span>
-                  </h2>
-                  <p className="text-blue-50/85 text-[11px] sm:text-xs font-medium leading-snug">
-                    Crie sua conta em poucos passos e aguarde a liberação.
-                  </p>
-                </>
+                <h2 className="text-[1.75rem] sm:text-3xl font-extrabold text-white leading-[1.12] tracking-tight">
+                  Cadastre
+                  <br />
+                  sua
+                  <br />
+                  <span className="text-blue-100/90">oficina</span>
+                  <br />
+                  <span className="text-blue-100/90">agora.</span>
+                </h2>
               )}
             </div>
 
-            {/* Personagem deslocado para a esquerda do canto direito, abrindo espaço para o balão ao lado */}
+            {/* Personagem */}
             <motion.img
               src={AUTH_CHARACTER_URL}
               alt=""
-              className="absolute right-[54px] sm:right-[68px] -bottom-10 w-[134px] sm:w-[154px] h-auto drop-shadow-[0_18px_24px_rgba(0,0,0,0.45)] pointer-events-none select-none z-10"
-              animate={reduceMotion ? undefined : { y: [0, -7, 0] }}
+              className="absolute right-[30px] sm:right-[48px] -bottom-11 w-[178px] sm:w-[198px] h-auto drop-shadow-[0_18px_24px_rgba(0,0,0,0.4)] pointer-events-none select-none z-10"
+              animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
             />
 
-            {/* Balão translúcido posicionado ao lado direito da cabeça (sem sobrepor o rosto) */}
+            {/* Balão de fala com rabicho à direita da cabeça (sem sobrepor o rosto) */}
             <motion.div
-              className="absolute -right-1 top-3 sm:top-4 z-20 bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl rounded-bl-[4px] px-2.5 py-1.5 text-center shadow-lg pointer-events-none select-none"
+              className="absolute -right-1 top-[56px] sm:top-[64px] z-20 pointer-events-none select-none"
               animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 0.15 }}
             >
-              <p className="text-[9.5px] font-medium text-blue-100 leading-tight whitespace-nowrap">Bem-vindo</p>
-              <p className="text-[10.5px] font-bold text-white leading-tight whitespace-nowrap">ao sistema!</p>
+              <div className="relative bg-indigo-200/45 backdrop-blur-md border border-white/25 rounded-xl px-2.5 py-1.5 text-center shadow-md">
+                <p className="text-[9.5px] font-medium text-indigo-950/75 leading-tight whitespace-nowrap">Bem-vindo</p>
+                <p className="text-[10.5px] font-extrabold text-indigo-950 leading-tight whitespace-nowrap">ao sistema!</p>
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-1.5 left-2.5 w-3 h-3 bg-indigo-200/45 border-l border-b border-white/25 rotate-[-35deg] skew-x-[-18deg]"
+                />
+              </div>
             </motion.div>
           </div>
         </div>
@@ -450,7 +453,7 @@ const Login: React.FC = () => {
           initial={false}
           animate={formAnim}
           transition={sideSwapTransition}
-          className="w-full lg:w-[532px] max-lg:-mt-6 max-lg:relative max-lg:z-20 max-lg:flex-1 max-lg:rounded-t-[2rem] max-lg:bg-[#10131d] max-lg:dark:bg-[#10131d] max-lg:border-t max-lg:border-white/10 max-lg:text-white px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 lg:p-14 lg:pl-36 flex flex-col justify-center bg-white dark:bg-zinc-900 overflow-hidden"
+          className="w-full lg:w-[532px] max-lg:-mt-6 max-lg:relative max-lg:z-20 max-lg:flex-1 max-lg:rounded-t-[2rem] max-lg:bg-gradient-to-b max-lg:from-[#171d33] max-lg:via-[#10131c] max-lg:to-[#0c0e15] max-lg:border-t max-lg:border-white/10 max-lg:text-white px-6 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-8 lg:p-14 lg:pl-36 flex flex-col justify-center bg-white dark:bg-zinc-900 overflow-hidden"
         >
           <AnimatePresence mode="wait" initial={false} custom={direction} onExitComplete={focusCurrentView}>
             {view === 'login' ? (
@@ -570,7 +573,7 @@ const Login: React.FC = () => {
                       disabled={isLoggingIn}
                     />
                     <LegalNotice />
-                    <div className="text-center mt-2.5 lg:mt-4 flex flex-col items-center gap-2">
+                    <div className="text-center mt-3 lg:mt-4 flex flex-col items-center gap-2">
                       <button
                         id="btn-toggle-auth-mode"
                         type="button"
@@ -582,6 +585,11 @@ const Login: React.FC = () => {
                           Solicite agora
                         </span>
                       </button>
+                      <div className="flex items-center justify-center gap-2 text-[11px] text-zinc-400">
+                        <a href="/termos.html" target="_blank" rel="noopener noreferrer" className="hover:text-blue-400 transition-colors">Termos de Uso</a>
+                        <span aria-hidden="true">·</span>
+                        <a href="/privacidade.html" target="_blank" rel="noopener noreferrer" className="hover:text-blue-400 transition-colors">Política de Privacidade</a>
+                      </div>
                     </div>
                   </>
                 )}
