@@ -32,7 +32,7 @@ import {
 // form: dados | code: aguardando a confirmação do e-mail (link enviado pelo Firebase)
 type SignupStep = 'form' | 'code';
 
-const inputClass = "w-full bg-zinc-50 dark:bg-zinc-800 max-lg:h-[46px] max-lg:bg-[#171a24] max-lg:dark:bg-[#171a24] max-lg:focus:bg-[#1d2333] border border-zinc-200 dark:border-zinc-700 max-lg:border-white/15 max-lg:dark:border-white/15 rounded-xl max-lg:rounded-[14px] py-4 max-lg:py-0 pl-12 max-lg:pl-11 pr-5 text-zinc-900 dark:text-white max-lg:text-white placeholder:text-zinc-400 focus:ring-4 focus:ring-blue-600/15 focus:border-blue-500 max-lg:focus:border-blue-400/70 outline-none transition-all text-sm font-medium";
+const inputClass = "login-glass-field w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl max-lg:rounded-2xl py-4 max-lg:py-2.5 pl-12 max-lg:pl-11 pr-5 text-zinc-900 dark:text-white max-lg:text-white placeholder:text-zinc-400 focus:ring-4 focus:ring-blue-600/15 focus:border-blue-500 outline-none transition-all text-sm font-medium";
 const passwordInputClass = inputClass.replace('pr-5', 'pr-12');
 
 const PasswordToggle: React.FC<{ visible: boolean; onToggle: () => void }> = ({ visible, onToggle }) => (
@@ -66,7 +66,7 @@ const GoogleButton: React.FC<{ id: string; label: string; onClick: () => void; d
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="w-full flex items-center justify-center gap-3 bg-zinc-50 dark:bg-zinc-800 max-lg:h-[46px] max-lg:bg-[#141720] max-lg:dark:bg-[#141720] hover:bg-zinc-100 dark:hover:bg-zinc-700 max-lg:hover:bg-[#1a1f2c] text-zinc-900 dark:text-white max-lg:text-white px-6 lg:px-8 py-2.5 max-lg:py-0 lg:py-3.5 rounded-xl max-lg:rounded-[14px] font-bold transition-all border border-zinc-200 dark:border-zinc-700 max-lg:border-white/15 max-lg:dark:border-white/15 shadow-sm disabled:opacity-50 cursor-pointer active:scale-95"
+    className="login-glass-btn w-full flex items-center justify-center gap-3 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white max-lg:text-white px-8 py-2.5 lg:py-3.5 rounded-2xl font-bold transition-all border border-zinc-200 dark:border-zinc-700 shadow-sm disabled:opacity-50 cursor-pointer active:scale-95"
   >
     <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -87,6 +87,75 @@ const LegalNotice = () => (
     Ao continuar com o Google, você aceita os Termos de Uso e a Política de Privacidade.
   </p>
 );
+
+/** Balão branco estilo chat ao lado do personagem: alterna entre "..." digitando e "Bem-vindo ao sistema!". */
+const WelcomeBubble: React.FC<{ reduceMotion: boolean | null }> = ({ reduceMotion }) => {
+  const [typing, setTyping] = useState(true);
+
+  useEffect(() => {
+    if (reduceMotion) { setTyping(false); return; }
+    let t: number;
+    const loop = (isTyping: boolean) => {
+      setTyping(isTyping);
+      t = window.setTimeout(() => loop(!isTyping), isTyping ? 1700 : 4200);
+    };
+    loop(true);
+    return () => window.clearTimeout(t);
+  }, [reduceMotion]);
+
+  return (
+    <motion.div
+      className="absolute right-3 sm:right-6 top-[calc(env(safe-area-inset-top)+5.75rem)] z-20 pointer-events-none select-none"
+      animate={reduceMotion ? undefined : { y: [0, -4, 0] }}
+      transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 0.15 }}
+    >
+      <div className="relative bg-white text-zinc-900 rounded-xl px-3 py-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.25)] min-w-[44px] flex items-center justify-center">
+        <AnimatePresence mode="wait" initial={false}>
+          {typing ? (
+            <motion.div
+              key="dots"
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.85 }}
+              transition={{ duration: 0.18 }}
+              className="flex items-center gap-1 py-1"
+              aria-hidden="true"
+            >
+              {[0, 1, 2].map((i) => (
+                <motion.span
+                  key={i}
+                  className="w-1.5 h-1.5 rounded-full bg-zinc-500"
+                  animate={{ y: [0, -2.5, 0], opacity: [0.45, 1, 0.45] }}
+                  transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.16, ease: 'easeInOut' }}
+                />
+              ))}
+            </motion.div>
+          ) : (
+            <motion.div
+              key="msg"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.2 }}
+              className="text-center"
+            >
+              <p className="text-[9px] font-medium text-zinc-500 leading-tight whitespace-nowrap">Bem-vindo</p>
+              <p className="text-[10px] font-extrabold text-zinc-900 leading-tight whitespace-nowrap">ao sistema!</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {/* Rabicho branco apontando para o personagem */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 12 10"
+          className="absolute -bottom-[6px] left-2.5 w-3 h-2.5 text-white fill-current drop-shadow-xs"
+        >
+          <path d="M0 0 L12 0 L2 10 Z" />
+        </svg>
+      </div>
+    </motion.div>
+  );
+};
 
 const Login: React.FC = () => {
   const {
@@ -293,80 +362,59 @@ const Login: React.FC = () => {
         animate={{ opacity: 1, y: 0 }}
         className="w-full min-h-[100dvh] lg:min-h-[680px] lg:max-w-6xl flex flex-col lg:flex-row items-stretch relative justify-start lg:justify-center gap-0 z-10 bg-[#10131d] lg:bg-white lg:dark:bg-zinc-900 lg:backdrop-blur-2xl lg:border lg:border-white/10 rounded-none lg:rounded-[3rem] overflow-hidden lg:shadow-[0_0_100px_rgba(0,0,0,0.5)]"
       >
-        {/* Hero Azul Mobile/Tablet (altura ajustada para caber tudo dentro de 100dvh sem cortar o rodapé) */}
+        {/* Hero Azul Mobile/Tablet: flex-1 absorve a sobra da tela; o formulário fica compacto embaixo sem rolar */}
         <div
-          className="lg:hidden relative overflow-hidden bg-gradient-to-br from-[#2350e0] via-[#2b58e8] to-[#3f46d8] pt-[max(0.75rem,env(safe-area-inset-top))] pb-7 px-5 sm:px-8 shrink-0"
+          id="heroCelular"
+          className="lg:hidden relative flex-1 min-h-[15.5rem] overflow-hidden bg-gradient-to-br from-blue-600 to-indigo-700 pt-[calc(env(safe-area-inset-top)+1rem)] px-5 sm:px-8"
         >
-          {/* Sombra sutil no topo para legibilidade da barra de status */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#0b1846]/65 to-transparent" />
-
-          {/* Textura geométrica de cubos no fundo azul */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-22"
-            style={{
-              backgroundImage:
-                'linear-gradient(30deg, rgba(255,255,255,0.16) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.16) 87.5%, rgba(255,255,255,0.16)), linear-gradient(150deg, rgba(255,255,255,0.16) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.16) 87.5%, rgba(255,255,255,0.16)), linear-gradient(30deg, rgba(255,255,255,0.16) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.16) 87.5%, rgba(255,255,255,0.16)), linear-gradient(150deg, rgba(255,255,255,0.16) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.16) 87.5%, rgba(255,255,255,0.16))',
-              backgroundSize: '42px 72px',
-              backgroundPosition: '0 0, 0 0, 21px 36px, 21px 36px',
-            }}
-          />
+          <div aria-hidden="true" className="login-pattern-cubes pointer-events-none absolute inset-0 opacity-60" />
 
           {/* Logo + nome da marca */}
-          <div className="relative z-10 flex items-center gap-2 mb-3">
-            <img src="/brand/locagora-icon.png" alt="" width={30} height={30} className="h-7.5 w-7.5 rounded-lg shadow-lg ring-1 ring-white/25" />
-            <span className="font-bold text-base tracking-tight text-white">
-              LocAgora <span className="font-medium text-blue-100/90">Mecânica</span>
+          <div className="relative z-10 flex items-center gap-2.5">
+            <img src="/brand/locagora-icon.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg drop-shadow-[0_6px_10px_rgba(15,23,42,0.45)]" />
+            <span className="text-[15px] font-black tracking-tight text-white">
+              LocAgora <span className="text-blue-200">Mecânica</span>
             </span>
           </div>
 
-          {/* Título empilhado à esquerda + personagem e balão com rabicho à direita */}
-          <div className="relative z-10 min-h-[158px] sm:min-h-[178px] flex items-start">
-            <div className="max-w-[50%] pt-0.5">
-              {view === 'login' ? (
-                <h2 className="text-[1.6rem] sm:text-3xl font-extrabold text-white leading-[1.1] tracking-tight">
-                  Estoque
-                  <br />
-                  e OS
-                  <br />
-                  <span className="text-blue-100/90">da sua</span>
-                  <br />
-                  <span className="text-blue-100/90">Oficina.</span>
-                </h2>
-              ) : (
-                <h2 className="text-[1.6rem] sm:text-3xl font-extrabold text-white leading-[1.1] tracking-tight">
-                  Cadastre
-                  <br />
-                  sua
-                  <br />
-                  <span className="text-blue-100/90">oficina</span>
-                  <br />
-                  <span className="text-blue-100/90">agora.</span>
-                </h2>
-              )}
-            </div>
+          {/* Frase à esquerda */}
+          {view === 'login' ? (
+            <p className="relative z-10 mt-4 text-[22px] sm:text-3xl font-black leading-[1.15] text-white max-w-[54%]">
+              Estoque
+              <br />
+              e OS
+              <br />
+              <span className="text-blue-200">
+                da sua
+                <br />
+                Oficina.
+              </span>
+            </p>
+          ) : (
+            <p className="relative z-10 mt-4 text-[22px] sm:text-3xl font-black leading-[1.15] text-white max-w-[54%]">
+              Cadastre
+              <br />
+              sua
+              <br />
+              <span className="text-blue-200">
+                oficina
+                <br />
+                agora.
+              </span>
+            </p>
+          )}
 
-            {/* Personagem */}
-            <motion.img
-              src={AUTH_CHARACTER_URL}
-              alt=""
-              className="absolute right-[38px] sm:right-[54px] -bottom-9 w-[158px] sm:w-[178px] h-auto drop-shadow-[0_18px_24px_rgba(0,0,0,0.4)] pointer-events-none select-none z-10"
-              animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
-              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-            />
+          {/* Personagem com máscara suave na base, encaixado na altura restante do hero */}
+          <motion.img
+            src={AUTH_CHARACTER_URL}
+            alt=""
+            className="login-boneco-mask pointer-events-none absolute right-[42px] sm:right-[58px] bottom-0 w-[11.5rem] sm:w-[13.5rem] max-h-[calc(100%-3.5rem)] object-contain object-right-bottom select-none z-10"
+            animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
+            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+          />
 
-            {/* Balão de fala limpo à direita da cabeça */}
-            <motion.div
-              className="absolute -right-1 top-[36px] sm:top-[44px] z-20 pointer-events-none select-none"
-              animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
-              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 0.15 }}
-            >
-              <div className="bg-indigo-200/45 backdrop-blur-md border border-white/25 rounded-xl rounded-bl-[3px] px-2.5 py-1.5 text-center shadow-md">
-                <p className="text-[9px] font-medium text-indigo-950/75 leading-tight whitespace-nowrap">Bem-vindo</p>
-                <p className="text-[10px] font-extrabold text-indigo-950 leading-tight whitespace-nowrap">ao sistema!</p>
-              </div>
-            </motion.div>
-          </div>
+          {/* Balão branco animado ("..." -> "Bem-vindo ao sistema!") */}
+          <WelcomeBubble reduceMotion={reduceMotion} />
         </div>
 
         {/* Left Side: Branding & Info (Desktop) */}
@@ -445,11 +493,12 @@ const Login: React.FC = () => {
 
         {/* Right Side: troca animada entre login e solicitação de acesso */}
         <motion.div
+          id="login-sheet"
           ref={formPanelRef}
           initial={false}
           animate={formAnim}
           transition={sideSwapTransition}
-          className="w-full lg:w-[532px] max-lg:-mt-5 max-lg:relative max-lg:z-20 max-lg:flex-1 max-lg:rounded-t-[1.75rem] max-lg:bg-gradient-to-b max-lg:from-[#171d33] max-lg:via-[#10131c] max-lg:to-[#0c0e15] max-lg:border-t max-lg:border-white/10 max-lg:text-white px-5 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 lg:p-14 lg:pl-36 flex flex-col justify-center bg-white dark:bg-zinc-900 overflow-hidden"
+          className="w-full lg:w-[532px] max-lg:flex-none max-lg:-mt-7 max-lg:relative max-lg:z-20 max-lg:rounded-t-[1.75rem] max-lg:text-white px-5 pt-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-8 lg:p-14 lg:pl-36 flex flex-col justify-start lg:justify-center bg-white dark:bg-zinc-900 overflow-hidden"
         >
           <AnimatePresence mode="wait" initial={false} custom={direction} onExitComplete={focusCurrentView}>
             {view === 'login' ? (
@@ -462,11 +511,11 @@ const Login: React.FC = () => {
                 exit="exit"
                 transition={screenTransition}
               >
-                <div className="mb-3.5 lg:mb-10">
-                  <h1 className="text-2xl lg:text-3xl font-bold text-zinc-900 dark:text-white max-lg:text-white mb-0.5 lg:mb-2 tracking-tight">
+                <div className="mb-3 lg:mb-10">
+                  <h1 className="text-2xl lg:text-3xl font-black text-zinc-900 dark:text-white max-lg:text-white mb-0.5 lg:mb-2 tracking-tight">
                     Acessar Painel
                   </h1>
-                  <p className="text-zinc-500 dark:text-zinc-400 max-lg:text-zinc-300 font-medium text-xs lg:text-sm">
+                  <p className="text-zinc-500 dark:text-zinc-400 max-lg:text-zinc-300 font-medium text-sm">
                     Entre com suas credenciais para continuar
                   </p>
                 </div>
@@ -543,7 +592,7 @@ const Login: React.FC = () => {
                     id="btn-login-submit"
                     type="submit"
                     disabled={isLoggingIn}
-                    className="w-full bg-blue-600 hover:bg-blue-700 max-lg:h-[48px] max-lg:bg-gradient-to-r max-lg:from-[#2563eb] max-lg:via-[#2b6cf6] max-lg:to-[#3478ff] max-lg:ring-1 max-lg:ring-white/15 text-white px-6 lg:px-8 py-3 max-lg:py-0 lg:py-4 rounded-xl max-lg:rounded-[14px] font-bold max-lg:font-extrabold max-lg:text-[13px] max-lg:uppercase max-lg:tracking-[0.12em] transition-all transform active:scale-95 shadow-xl max-lg:shadow-[0_8px_24px_rgba(37,99,235,0.42)] flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed text-sm mt-2 lg:mt-6 cursor-pointer"
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 lg:py-4 rounded-2xl font-black uppercase tracking-widest transition-all transform active:scale-95 shadow-[0_6px_12px_-6px_rgba(59,130,246,0.6)] lg:shadow-xl flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed text-sm mt-3 lg:mt-6 cursor-pointer"
                   >
                     {isLoggingIn ? (
                       <>
