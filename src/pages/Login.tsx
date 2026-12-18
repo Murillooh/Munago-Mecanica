@@ -357,10 +357,11 @@ const Login: React.FC = () => {
         <div className="absolute inset-0" style={LOGIN_BG.vignette} />
       </div>
 
-      <motion.div 
+      <motion.div
+        id="login-card"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-lg:h-full lg:min-h-[680px] lg:max-w-6xl flex flex-col lg:flex-row items-stretch relative justify-start lg:justify-center gap-0 z-10 bg-[#10131d] lg:bg-white lg:dark:bg-zinc-900 lg:backdrop-blur-2xl lg:border lg:border-white/10 rounded-none lg:rounded-[3rem] overflow-hidden lg:shadow-[0_0_100px_rgba(0,0,0,0.5)]"
+        className="w-full max-lg:flex-1 lg:min-h-[680px] lg:max-w-6xl flex flex-col lg:flex-row items-stretch relative justify-start lg:justify-center gap-0 z-10 bg-[#10131d] lg:bg-white lg:dark:bg-zinc-900 lg:backdrop-blur-2xl lg:border lg:border-white/10 rounded-none lg:rounded-[3rem] overflow-hidden lg:shadow-[0_0_100px_rgba(0,0,0,0.5)]"
       >
         {/* Hero Azul Mobile/Tablet: flex-1 absorve a sobra da tela; o formulário fica compacto embaixo sem rolar */}
         <div
