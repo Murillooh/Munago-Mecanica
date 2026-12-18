@@ -32,7 +32,7 @@ import {
 // form: dados | code: aguardando a confirmação do e-mail (link enviado pelo Firebase)
 type SignupStep = 'form' | 'code';
 
-const inputClass = "w-full bg-zinc-50 dark:bg-zinc-800 max-lg:bg-[#181d2a] max-lg:dark:bg-[#181d2a] border border-zinc-200 dark:border-zinc-700 max-lg:border-white/12 max-lg:dark:border-white/12 rounded-xl max-lg:rounded-2xl py-4 max-lg:py-3.5 pl-12 max-lg:pl-11 pr-5 text-zinc-900 dark:text-white max-lg:text-white placeholder:text-zinc-400 focus:ring-4 focus:ring-blue-600/15 focus:border-blue-500 outline-none transition-all text-sm font-medium";
+const inputClass = "w-full bg-zinc-50 dark:bg-zinc-800 max-lg:bg-[#181d2a] max-lg:dark:bg-[#181d2a] border border-zinc-200 dark:border-zinc-700 max-lg:border-white/12 max-lg:dark:border-white/12 rounded-xl max-lg:rounded-2xl py-4 max-lg:py-3 pl-12 max-lg:pl-11 pr-5 text-zinc-900 dark:text-white max-lg:text-white placeholder:text-zinc-400 focus:ring-4 focus:ring-blue-600/15 focus:border-blue-500 outline-none transition-all text-sm font-medium";
 const passwordInputClass = inputClass.replace('pr-5', 'pr-12');
 
 const PasswordToggle: React.FC<{ visible: boolean; onToggle: () => void }> = ({ visible, onToggle }) => (
@@ -53,7 +53,7 @@ const regLabelClass = "text-[10px] font-bold uppercase tracking-wider text-zinc-
 const regIconClass = "absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 group-focus-within:text-blue-500";
 
 const SocialDivider: React.FC<{ label: string }> = ({ label }) => (
-  <div className="flex items-center gap-3 py-4 lg:py-6">
+  <div className="flex items-center gap-3 py-3 lg:py-6">
     <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800 max-lg:bg-white/10 max-lg:dark:bg-white/10" aria-hidden="true" />
     <span className="text-[10px] uppercase tracking-[0.2em] text-zinc-400 font-bold shrink-0">{label}</span>
     <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800 max-lg:bg-white/10 max-lg:dark:bg-white/10" aria-hidden="true" />
@@ -66,7 +66,7 @@ const GoogleButton: React.FC<{ id: string; label: string; onClick: () => void; d
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="w-full flex items-center justify-center gap-3 bg-zinc-50 dark:bg-zinc-800 max-lg:bg-[#161b26] max-lg:dark:bg-[#161b26] hover:bg-zinc-100 dark:hover:bg-zinc-700 max-lg:hover:bg-[#1d2331] text-zinc-900 dark:text-white max-lg:text-white px-6 lg:px-8 py-3 lg:py-3.5 rounded-xl max-lg:rounded-2xl font-bold transition-all border border-zinc-200 dark:border-zinc-700 max-lg:border-white/12 max-lg:dark:border-white/12 shadow-sm disabled:opacity-50 cursor-pointer active:scale-95"
+    className="w-full flex items-center justify-center gap-3 bg-zinc-50 dark:bg-zinc-800 max-lg:bg-[#161b26] max-lg:dark:bg-[#161b26] hover:bg-zinc-100 dark:hover:bg-zinc-700 max-lg:hover:bg-[#1d2331] text-zinc-900 dark:text-white max-lg:text-white px-6 lg:px-8 py-2.5 lg:py-3.5 rounded-xl max-lg:rounded-2xl font-bold transition-all border border-zinc-200 dark:border-zinc-700 max-lg:border-white/12 max-lg:dark:border-white/12 shadow-sm disabled:opacity-50 cursor-pointer active:scale-95"
   >
     <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -83,7 +83,7 @@ const LOGIN_BG = AUTH_BG;
 const PANEL_GRID = AUTH_PANEL_GRID;
 
 const LegalNotice = () => (
-  <p className="mt-3 lg:mt-4 text-center text-[11px] leading-relaxed text-zinc-400 dark:text-zinc-400 max-lg:text-zinc-400">
+  <p className="mt-2.5 lg:mt-4 text-center text-[10.5px] lg:text-[11px] leading-snug lg:leading-relaxed text-zinc-400 dark:text-zinc-400 max-lg:text-zinc-400">
     Ao continuar com o Google, você aceita os Termos de Uso e a Política de Privacidade.
   </p>
 );
@@ -293,12 +293,12 @@ const Login: React.FC = () => {
         animate={{ opacity: 1, y: 0 }}
         className="w-full min-h-[100dvh] lg:min-h-[680px] lg:max-w-6xl flex flex-col lg:flex-row items-stretch relative justify-start lg:justify-center gap-0 z-10 bg-[#10131d] lg:bg-white lg:dark:bg-zinc-900 lg:backdrop-blur-2xl lg:border lg:border-white/10 rounded-none lg:rounded-[3rem] overflow-hidden lg:shadow-[0_0_100px_rgba(0,0,0,0.5)]"
       >
-        {/* Hero Azul Mobile/Tablet (proporção ~40% da tela, igual à referência) */}
+        {/* Hero Azul Mobile/Tablet (altura ajustada para caber tudo dentro de 100dvh sem cortar o rodapé) */}
         <div
-          className="lg:hidden relative overflow-hidden bg-gradient-to-br from-[#2350e0] via-[#2b58e8] to-[#3f46d8] pt-[max(1rem,env(safe-area-inset-top))] pb-9 px-5 sm:px-8 shrink-0"
+          className="lg:hidden relative overflow-hidden bg-gradient-to-br from-[#2350e0] via-[#2b58e8] to-[#3f46d8] pt-[max(0.75rem,env(safe-area-inset-top))] pb-7 px-5 sm:px-8 shrink-0"
         >
           {/* Sombra sutil no topo para legibilidade da barra de status */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#0b1846]/65 to-transparent" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#0b1846]/65 to-transparent" />
 
           {/* Textura geométrica de cubos no fundo azul */}
           <div
@@ -313,18 +313,18 @@ const Login: React.FC = () => {
           />
 
           {/* Logo + nome da marca */}
-          <div className="relative z-10 flex items-center gap-2.5 mb-5">
-            <img src="/brand/locagora-icon.png" alt="" width={34} height={34} className="h-8.5 w-8.5 rounded-xl shadow-lg ring-1 ring-white/25" />
-            <span className="font-bold text-lg tracking-tight text-white">
+          <div className="relative z-10 flex items-center gap-2 mb-3">
+            <img src="/brand/locagora-icon.png" alt="" width={30} height={30} className="h-7.5 w-7.5 rounded-lg shadow-lg ring-1 ring-white/25" />
+            <span className="font-bold text-base tracking-tight text-white">
               LocAgora <span className="font-medium text-blue-100/90">Mecânica</span>
             </span>
           </div>
 
-          {/* Título empilhado à esquerda + personagem grande e balão com rabicho à direita */}
-          <div className="relative z-10 min-h-[195px] sm:min-h-[215px] flex items-start">
-            <div className="max-w-[52%] pt-1">
+          {/* Título empilhado à esquerda + personagem e balão com rabicho à direita */}
+          <div className="relative z-10 min-h-[158px] sm:min-h-[178px] flex items-start">
+            <div className="max-w-[50%] pt-0.5">
               {view === 'login' ? (
-                <h2 className="text-[1.75rem] sm:text-3xl font-extrabold text-white leading-[1.12] tracking-tight">
+                <h2 className="text-[1.6rem] sm:text-3xl font-extrabold text-white leading-[1.1] tracking-tight">
                   Estoque
                   <br />
                   e OS
@@ -334,7 +334,7 @@ const Login: React.FC = () => {
                   <span className="text-blue-100/90">Oficina.</span>
                 </h2>
               ) : (
-                <h2 className="text-[1.75rem] sm:text-3xl font-extrabold text-white leading-[1.12] tracking-tight">
+                <h2 className="text-[1.6rem] sm:text-3xl font-extrabold text-white leading-[1.1] tracking-tight">
                   Cadastre
                   <br />
                   sua
@@ -350,24 +350,20 @@ const Login: React.FC = () => {
             <motion.img
               src={AUTH_CHARACTER_URL}
               alt=""
-              className="absolute right-[30px] sm:right-[48px] -bottom-11 w-[178px] sm:w-[198px] h-auto drop-shadow-[0_18px_24px_rgba(0,0,0,0.4)] pointer-events-none select-none z-10"
+              className="absolute right-[38px] sm:right-[54px] -bottom-9 w-[158px] sm:w-[178px] h-auto drop-shadow-[0_18px_24px_rgba(0,0,0,0.4)] pointer-events-none select-none z-10"
               animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
             />
 
-            {/* Balão de fala com rabicho à direita da cabeça (sem sobrepor o rosto) */}
+            {/* Balão de fala limpo à direita da cabeça */}
             <motion.div
-              className="absolute -right-1 top-[56px] sm:top-[64px] z-20 pointer-events-none select-none"
+              className="absolute -right-1 top-[36px] sm:top-[44px] z-20 pointer-events-none select-none"
               animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 0.15 }}
             >
-              <div className="relative bg-indigo-200/45 backdrop-blur-md border border-white/25 rounded-xl px-2.5 py-1.5 text-center shadow-md">
-                <p className="text-[9.5px] font-medium text-indigo-950/75 leading-tight whitespace-nowrap">Bem-vindo</p>
-                <p className="text-[10.5px] font-extrabold text-indigo-950 leading-tight whitespace-nowrap">ao sistema!</p>
-                <span
-                  aria-hidden="true"
-                  className="absolute -bottom-1.5 left-2.5 w-3 h-3 bg-indigo-200/45 border-l border-b border-white/25 rotate-[-35deg] skew-x-[-18deg]"
-                />
+              <div className="bg-indigo-200/45 backdrop-blur-md border border-white/25 rounded-xl rounded-bl-[3px] px-2.5 py-1.5 text-center shadow-md">
+                <p className="text-[9px] font-medium text-indigo-950/75 leading-tight whitespace-nowrap">Bem-vindo</p>
+                <p className="text-[10px] font-extrabold text-indigo-950 leading-tight whitespace-nowrap">ao sistema!</p>
               </div>
             </motion.div>
           </div>
@@ -453,7 +449,7 @@ const Login: React.FC = () => {
           initial={false}
           animate={formAnim}
           transition={sideSwapTransition}
-          className="w-full lg:w-[532px] max-lg:-mt-6 max-lg:relative max-lg:z-20 max-lg:flex-1 max-lg:rounded-t-[2rem] max-lg:bg-gradient-to-b max-lg:from-[#171d33] max-lg:via-[#10131c] max-lg:to-[#0c0e15] max-lg:border-t max-lg:border-white/10 max-lg:text-white px-6 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-8 lg:p-14 lg:pl-36 flex flex-col justify-center bg-white dark:bg-zinc-900 overflow-hidden"
+          className="w-full lg:w-[532px] max-lg:-mt-5 max-lg:relative max-lg:z-20 max-lg:flex-1 max-lg:rounded-t-[1.75rem] max-lg:bg-gradient-to-b max-lg:from-[#171d33] max-lg:via-[#10131c] max-lg:to-[#0c0e15] max-lg:border-t max-lg:border-white/10 max-lg:text-white px-5 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 lg:p-14 lg:pl-36 flex flex-col justify-center bg-white dark:bg-zinc-900 overflow-hidden"
         >
           <AnimatePresence mode="wait" initial={false} custom={direction} onExitComplete={focusCurrentView}>
             {view === 'login' ? (
@@ -466,8 +462,8 @@ const Login: React.FC = () => {
                 exit="exit"
                 transition={screenTransition}
               >
-                <div className="mb-5 lg:mb-10">
-                  <h1 className="text-2xl lg:text-3xl font-bold text-zinc-900 dark:text-white max-lg:text-white mb-1 lg:mb-2 tracking-tight">
+                <div className="mb-3.5 lg:mb-10">
+                  <h1 className="text-2xl lg:text-3xl font-bold text-zinc-900 dark:text-white max-lg:text-white mb-0.5 lg:mb-2 tracking-tight">
                     Acessar Painel
                   </h1>
                   <p className="text-zinc-500 dark:text-zinc-400 max-lg:text-zinc-300 font-medium text-xs lg:text-sm">
@@ -475,7 +471,7 @@ const Login: React.FC = () => {
                   </p>
                 </div>
 
-                <form onSubmit={handleAuth} className="space-y-3.5 lg:space-y-4" aria-busy={isLoggingIn}>
+                <form onSubmit={handleAuth} className="space-y-2.5 lg:space-y-4" aria-busy={isLoggingIn}>
                   {(
                     <>
                       <div className="space-y-1.5">
@@ -547,7 +543,7 @@ const Login: React.FC = () => {
                     id="btn-login-submit"
                     type="submit"
                     disabled={isLoggingIn}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 lg:px-8 py-3.5 lg:py-4 rounded-xl max-lg:rounded-2xl font-bold max-lg:uppercase max-lg:tracking-wider transition-all transform active:scale-95 shadow-xl max-lg:shadow-[0_8px_24px_rgba(37,99,235,0.4)] flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed text-sm mt-3 lg:mt-6 cursor-pointer"
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-xl max-lg:rounded-2xl font-bold max-lg:uppercase max-lg:tracking-wider transition-all transform active:scale-95 shadow-xl max-lg:shadow-[0_8px_24px_rgba(37,99,235,0.4)] flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed text-sm mt-2 lg:mt-6 cursor-pointer"
                   >
                     {isLoggingIn ? (
                       <>
@@ -573,7 +569,7 @@ const Login: React.FC = () => {
                       disabled={isLoggingIn}
                     />
                     <LegalNotice />
-                    <div className="text-center mt-3 lg:mt-4 flex flex-col items-center gap-2">
+                    <div className="text-center mt-2 lg:mt-4 flex flex-col items-center gap-1.5">
                       <button
                         id="btn-toggle-auth-mode"
                         type="button"

@@ -42,6 +42,7 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    touch-action: pan-x pan-y;
   }
   /* Toque responde na hora (sem espera de duplo toque para zoom) */
   a, button, [role="button"], label, summary { touch-action: manipulation; }

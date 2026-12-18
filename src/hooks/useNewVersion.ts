@@ -14,7 +14,7 @@ export function useNewVersion(intervalMs = 60_000) {
     if (!current || ready) return;
     const check = async () => {
       try {
-        const res = await fetch('/', { cache: 'no-store' });
+        const res = await fetch(`/?__v=${Date.now()}`, { cache: 'no-store' });
         const html = res.ok ? await res.text() : '';
         // Só conta como versão nova se a página veio inteira (com bundle) e o bundle mudou
         if (html.includes('/assets/') && !html.includes(current)) setReady(true);
