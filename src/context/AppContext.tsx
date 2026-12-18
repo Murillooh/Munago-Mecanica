@@ -635,14 +635,25 @@ export const AppProvider = ({ children }: { children: any }) => {
     const initial = Object.entries(loaders)
       .filter(([name]) => (name !== 'users' || canManageUsers) && active(name))
       .map(([, load]) => load().catch((e) => handleApiError(e)));
-    Promise.allSettled(initial).then(() => setDataLoaded(true));
-    return subscribeChanges((resource) => {
-      if (resource === 'users') {
-        // Admin pode ter mudado meu cargo/permissões em tempo real.
-        loadSession().catch((e) => handleApiError(e));
-      }
-      if (active(resource)) loaders[resource]?.().catch((e) => handleApiError(e));
+
+    // Abre o SSE só depois da carga inicial para não disputar conexões/cold-start no login.
+    let cancelled = false;
+    let unsub: (() => void) | undefined;
+    Promise.allSettled(initial).then(() => {
+      if (cancelled) return;
+      setDataLoaded(true);
+      unsub = subscribeChanges((resource) => {
+        if (resource === 'users') {
+          // Admin pode ter mudado meu cargo/permissões em tempo real.
+          loadSession().catch((e) => handleApiError(e));
+        }
+        if (active(resource)) loaders[resource]?.().catch((e) => handleApiError(e));
+      });
     });
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
   }, [isApproved, canManageUsers, canSeeNotifications, isSuperAdmin, loadSession, noBase]);
 
   const loginEmail = async (email: string, pass: string) => {

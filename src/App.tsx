@@ -249,30 +249,33 @@ const ReadySignal: React.FC<{ onReady: () => void }> = ({ onReady }) => {
   return null;
 };
 
-const PRELOAD_MIN_MS = 200;
-const PRELOAD_MAX_MS = 12000;
+const PRELOAD_MIN_MS = 150;
+const PRELOAD_MAX_MS = 8000;
 
 /**
- * O sistema monta por baixo do preload; ele só sai (com fade) quando sessão, dados, código da página
- * e fontes estão prontos, e nunca antes de PRELOAD_MIN_MS. PRELOAD_MAX_MS evita ficar preso.
+ * O sistema monta por baixo do preload; ele sai (com fade) assim que a sessão inicial e o código
+ * da tela estão prontos (sem prender o usuário esperando todas as tabelas ou fontes externas),
+ * e nunca volta a cobrir a tela depois que o usuário já entrou no app.
  */
 const RootApp = () => {
-  const { loading, dataReady } = useApp();
+  const { loading } = useApp();
   const location = useLocation();
   const [pageReady, setPageReady] = useState(false);
   const [minElapsed, setMinElapsed] = useState(false);
-  const [fontsReady, setFontsReady] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const onPageReady = React.useCallback(() => setPageReady(true), []);
 
   useEffect(() => {
     const min = setTimeout(() => setMinElapsed(true), Math.max(0, PRELOAD_MIN_MS - performance.now()));
     const max = setTimeout(() => setTimedOut(true), PRELOAD_MAX_MS);
-    document.fonts.ready.then(() => setFontsReady(true), () => setFontsReady(true));
     return () => { clearTimeout(min); clearTimeout(max); };
   }, []);
 
-  const ready = timedOut || (!loading && dataReady && pageReady && minElapsed && fontsReady);
+  const ready = dismissed || timedOut || (!loading && pageReady && minElapsed);
+  useEffect(() => {
+    if (ready && !dismissed) setDismissed(true);
+  }, [ready, dismissed]);
   // ?preload em desenvolvimento: segura a tela de carregamento para revisar o visual.
   const hold = import.meta.env.DEV && new URLSearchParams(location.search).has('preload');
 
@@ -281,7 +284,7 @@ const RootApp = () => {
       {!loading && <RootScreens onPageReady={onPageReady} />}
       <AnimatePresence>
         {(!ready || hold) && (
-          <motion.div key="preloader" initial={false} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }}>
+          <motion.div key="preloader" initial={false} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: 'easeOut' }}>
             <Preloader />
           </motion.div>
         )}
