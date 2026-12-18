@@ -32,7 +32,7 @@ import {
 // form: dados | code: aguardando a confirmação do e-mail (link enviado pelo Firebase)
 type SignupStep = 'form' | 'code';
 
-const inputClass = "w-full bg-zinc-50 dark:bg-zinc-800 max-lg:bg-[#181d2a] max-lg:dark:bg-[#181d2a] border border-zinc-200 dark:border-zinc-700 max-lg:border-white/12 max-lg:dark:border-white/12 rounded-xl max-lg:rounded-2xl py-4 max-lg:py-3 pl-12 max-lg:pl-11 pr-5 text-zinc-900 dark:text-white max-lg:text-white placeholder:text-zinc-400 focus:ring-4 focus:ring-blue-600/15 focus:border-blue-500 outline-none transition-all text-sm font-medium";
+const inputClass = "w-full bg-zinc-50 dark:bg-zinc-800 max-lg:h-[46px] max-lg:bg-[#171a24] max-lg:dark:bg-[#171a24] max-lg:focus:bg-[#1d2333] border border-zinc-200 dark:border-zinc-700 max-lg:border-white/15 max-lg:dark:border-white/15 rounded-xl max-lg:rounded-[14px] py-4 max-lg:py-0 pl-12 max-lg:pl-11 pr-5 text-zinc-900 dark:text-white max-lg:text-white placeholder:text-zinc-400 focus:ring-4 focus:ring-blue-600/15 focus:border-blue-500 max-lg:focus:border-blue-400/70 outline-none transition-all text-sm font-medium";
 const passwordInputClass = inputClass.replace('pr-5', 'pr-12');
 
 const PasswordToggle: React.FC<{ visible: boolean; onToggle: () => void }> = ({ visible, onToggle }) => (
@@ -66,7 +66,7 @@ const GoogleButton: React.FC<{ id: string; label: string; onClick: () => void; d
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="w-full flex items-center justify-center gap-3 bg-zinc-50 dark:bg-zinc-800 max-lg:bg-[#161b26] max-lg:dark:bg-[#161b26] hover:bg-zinc-100 dark:hover:bg-zinc-700 max-lg:hover:bg-[#1d2331] text-zinc-900 dark:text-white max-lg:text-white px-6 lg:px-8 py-2.5 lg:py-3.5 rounded-xl max-lg:rounded-2xl font-bold transition-all border border-zinc-200 dark:border-zinc-700 max-lg:border-white/12 max-lg:dark:border-white/12 shadow-sm disabled:opacity-50 cursor-pointer active:scale-95"
+    className="w-full flex items-center justify-center gap-3 bg-zinc-50 dark:bg-zinc-800 max-lg:h-[46px] max-lg:bg-[#141720] max-lg:dark:bg-[#141720] hover:bg-zinc-100 dark:hover:bg-zinc-700 max-lg:hover:bg-[#1a1f2c] text-zinc-900 dark:text-white max-lg:text-white px-6 lg:px-8 py-2.5 max-lg:py-0 lg:py-3.5 rounded-xl max-lg:rounded-[14px] font-bold transition-all border border-zinc-200 dark:border-zinc-700 max-lg:border-white/15 max-lg:dark:border-white/15 shadow-sm disabled:opacity-50 cursor-pointer active:scale-95"
   >
     <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -543,7 +543,7 @@ const Login: React.FC = () => {
                     id="btn-login-submit"
                     type="submit"
                     disabled={isLoggingIn}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 lg:px-8 py-3 lg:py-4 rounded-xl max-lg:rounded-2xl font-bold max-lg:uppercase max-lg:tracking-wider transition-all transform active:scale-95 shadow-xl max-lg:shadow-[0_8px_24px_rgba(37,99,235,0.4)] flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed text-sm mt-2 lg:mt-6 cursor-pointer"
+                    className="w-full bg-blue-600 hover:bg-blue-700 max-lg:h-[48px] max-lg:bg-gradient-to-r max-lg:from-[#2563eb] max-lg:via-[#2b6cf6] max-lg:to-[#3478ff] max-lg:ring-1 max-lg:ring-white/15 text-white px-6 lg:px-8 py-3 max-lg:py-0 lg:py-4 rounded-xl max-lg:rounded-[14px] font-bold max-lg:font-extrabold max-lg:text-[13px] max-lg:uppercase max-lg:tracking-[0.12em] transition-all transform active:scale-95 shadow-xl max-lg:shadow-[0_8px_24px_rgba(37,99,235,0.42)] flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed text-sm mt-2 lg:mt-6 cursor-pointer"
                   >
                     {isLoggingIn ? (
                       <>
